@@ -1246,7 +1246,10 @@ async function leaderboardRows() {
 }
 
 function leaderboardHtml(rows) {
-  if (rows == null) return `<div class="empty"><span class="big">🔒</span>سجّل دخولك لعرض الترتيب</div>`;
+  if (rows == null) {
+    const msg = !fb.ready ? 'اربط Firebase من الإعدادات لعرض الترتيب' : 'سجّل دخولك لعرض الترتيب';
+    return `<div class="empty"><span class="big">🔒</span>${msg}</div>`;
+  }
   if (!rows.length) return `<div class="empty"><span class="big">👥</span>${lbTab === 'friends' ? 'لسه مفيش أصدقاء' : 'لسه مفيش بيانات'}</div>`;
   const myUid = fb.user && fb.user.uid;
   return rows.map((p, i) => {
@@ -1301,7 +1304,8 @@ async function renderFriendsList() {
   const el = $('#friendsList');
   if (!el) return;
   if (!fb.ready || !fb.user) {
-    el.innerHTML = `<div class="empty"><span class="big">🔒</span>سجّل دخولك لتضيف أصدقاء</div>`;
+    const msg = !fb.ready ? 'اربط Firebase من الإعدادات لتضيف أصدقاء' : 'سجّل دخولك لتضيف أصدقاء';
+    el.innerHTML = `<div class="empty"><span class="big">🔒</span>${msg}</div>`;
     return;
   }
   const { friends, requests } = await loadFriends();
@@ -1362,7 +1366,7 @@ function renderCommunity() {
   $$('#lbTabs button').forEach(b => b.classList.toggle('active', b.dataset.lb === lbTab));
   $$('#lbModalTabs button').forEach(b => b.classList.toggle('active', b.dataset.lb === lbTab));
   const hint = $('#lbHint');
-  if (hint) hint.textContent = fb.user ? '' : 'يحتاج تسجيل دخول';
+  if (hint) hint.textContent = fb.user ? '' : (fb.ready ? 'يحتاج تسجيل دخول' : 'يحتاج ربط Firebase');
 }
 function refreshCommunity() { renderCommunity(); }
 
