@@ -11,6 +11,17 @@ const STORAGE_KEY = 'atomic_habits_v2';
 const ACC_KEY = 'atomic_habits_accounts_v2';
 const SESSION_KEY = 'atomic_habits_session_v2';
 const FB_KEY = 'atomic_habits_firebase_v2';
+
+/* إعدادات مشروع Firebase الافتراضية — إعدادات الويب عامة بطبيعتها (مش سرّية).
+   بتُستخدم تلقائياً لو مفيش إعدادات محفوظة على الجهاز، فالتطبيق بيشتغل على أي جهاز. */
+const DEFAULT_FB_CONFIG = {
+  apiKey: 'AIzaSyBkDjh2eQyLAlXieDorc_GhVOXcjxgZhu0',
+  authDomain: 'ahmedfadl-habits.firebaseapp.com',
+  projectId: 'ahmedfadl-habits',
+  storageBucket: 'ahmedfadl-habits.firebasestorage.app',
+  messagingSenderId: '473773504886',
+  appId: '1:473773504886:web:62f19172394c015a84a257'
+};
 const SKIP_AUTH_KEY = 'atomic_habits_skip_auth';
 const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const DAY_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
@@ -1087,10 +1098,12 @@ function logoutLocal() {
 function getFbConfig() {
   try {
     const raw = localStorage.getItem(FB_KEY);
-    if (!raw) return null;
-    const cfg = JSON.parse(raw);
-    return cfg && cfg.apiKey && cfg.projectId ? cfg : null;
-  } catch (e) { return null; }
+    if (raw) {
+      const cfg = JSON.parse(raw);
+      if (cfg && cfg.apiKey && cfg.projectId) return cfg;
+    }
+  } catch (e) { /* إعدادات محفوظة تالفة — نرجع للافتراضي */ }
+  return DEFAULT_FB_CONFIG;
 }
 
 async function initFirebase() {
@@ -1765,8 +1778,8 @@ function openProfileModal() {
 }
 
 function openFirebaseModal() {
-  const cfg = localStorage.getItem(FB_KEY);
-  $('#fbConfigInput').value = cfg || '';
+  const saved = localStorage.getItem(FB_KEY);
+  $('#fbConfigInput').value = saved || JSON.stringify(DEFAULT_FB_CONFIG, null, 2);
   openModal('firebaseModal');
 }
 
