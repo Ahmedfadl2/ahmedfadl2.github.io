@@ -229,20 +229,34 @@ function recomputeStats() {
   state.stats.totalPoints = state.history.reduce((s, h) => s + (Number(h.points) || 0), 0);
   const days = Array.from(new Set(state.history.map(h => h.date))).sort();
   state.stats.lastActiveDate = days.length ? days[days.length - 1] : null;
-  let longest = 0, run = 0, prev = null;
-  days.forEach(d => {
-    if (prev && (new Date(d + 'T00:00:00') - new Date(prev + 'T00:00:00')) === 86400000) run += 1;
-    else run = 1;
-    longest = Math.max(longest, run);
-    prev = d;
-  });
-  state.stats.longestStreak = Math.max(state.stats.longestStreak || 0, longest);
   const set = new Set(days);
-  let cur = 0;
+  const rest = state.restDays || {};
+  // أطول سلسلة — أيام الراحة بتحفظ السلسلة من غير ما تزوّدها
+  let longest = 0, run = 0;
+  if (days.length) {
+    let cur = new Date(days[0] + 'T00:00:00');
+    const last = new Date(days[days.length - 1] + 'T00:00:00');
+    let guard = 0;
+    while (cur <= last && guard++ < 4000) {
+      const ds = todayStr(cur);
+      if (set.has(ds)) { run += 1; longest = Math.max(longest, run); }
+      else if (!rest[ds]) run = 0;
+      cur = addDays(cur, 1);
+    }
+  }
+  state.stats.longestStreak = Math.max(state.stats.longestStreak || 0, longest);
+  // السلسلة الحالية — يوم الراحة بيعدّي من غير ما يكسرها
+  let cur2 = 0;
   let cursor = new Date();
-  if (!set.has(todayStr(cursor))) cursor = addDays(cursor, -1);
-  while (set.has(todayStr(cursor))) { cur += 1; cursor = addDays(cursor, -1); }
-  state.stats.currentStreak = cur;
+  if (!set.has(todayStr(cursor)) && !rest[todayStr(cursor)]) cursor = addDays(cursor, -1);
+  let guard2 = 0;
+  while (guard2++ < 4000) {
+    const ds = todayStr(cursor);
+    if (set.has(ds)) { cur2 += 1; cursor = addDays(cursor, -1); continue; }
+    if (rest[ds]) { cursor = addDays(cursor, -1); continue; }
+    break;
+  }
+  state.stats.currentStreak = cur2;
 }
 function pulsePoints() {
   const pill = $('#pointsPill');
@@ -261,7 +275,17 @@ function checkBadges() {
   });
   if (unlocked.length) {
     save();
-    unlocked.forEach((b, i) => setTimeout(() => toast(`🏅 ${b.icon} ${b.name}`, 'success'), 700 + i * 900));
+    unlocked.forEach((b, i) => setTimeout(() => {
+      let msg = '';
+      try {
+        if (typeof motivPick === 'function' && motivSettings().enabled) {
+          msg = motivPick('badge', Object.assign({ badge: b.name, streak: state.stats.currentStreak, longest: state.stats.longestStreak }, motivToday()), 'badge');
+        }
+      } catch (e) { msg = ''; }
+      const label = !msg ? `🏅 ${b.icon} ${b.name}`
+        : (msg.indexOf(b.name) >= 0 ? `${b.icon} ${msg}` : `${b.icon} ${b.name} — ${msg}`);
+      toast(label, 'success');
+    }, 700 + i * 900));
   }
 }
 
@@ -296,6 +320,7 @@ function toggleReminderDone(id) {
     addHistory({ key, date: today, points: cat.points, reason: `تم ${r.title || cat.name}`, categoryId: cat.id });
     if (cat.prayer) setPrayerDone(r.categoryId, true, true);
     toast(`${plus(cat.points)} نقطة ${cat.icon}`, 'success');
+    if (typeof motivAfterDone === 'function') motivAfterDone(cat, r.title);
   }
   save(); renderAll();
 }
@@ -308,7 +333,10 @@ function setPrayerDone(catId, done, silent) {
   if (done) {
     state.prayerLog[today][catId] = true;
     addHistory({ key, date: today, points: cat.points, reason: `صلاة ${cat.name}`, categoryId: cat.id });
-    if (!silent) toast(`${plus(cat.points)} نقطة ${cat.icon}`, 'success');
+    if (!silent) {
+      toast(`${plus(cat.points)} نقطة ${cat.icon}`, 'success');
+      if (typeof motivAfterDone === 'function') motivAfterDone(cat);
+    }
   } else {
     delete state.prayerLog[today][catId];
     removeHistory(key);
@@ -501,6 +529,26 @@ function renderRemindersTab() {
   }
   const sw = $('#noAchSwitch');
   if (sw) sw.classList.toggle('on', !!state.settings.noAchievementReminder.enabled);
+  if (typeof weeklySettings === 'function') {
+    const wk = weeklySettings();
+    const ws = $('#weeklySwitch'); if (ws) ws.classList.toggle('on', !!wk.enabled);
+  }
+  if (typeof alarmSettings === 'function') {
+    const al = alarmSettings();
+    const a1 = $('#alarmSwitch'); if (a1) a1.classList.toggle('on', !!al.enabled);
+    const a2 = $('#fajrAdhanSwitch'); if (a2) a2.classList.toggle('on', !!al.fajrAdhan);
+    const a3 = $('#alarmTone');
+    if (a3) {
+      if (!a3.options.length) a3.innerHTML = alarmToneOptionsHtml(al.tone);
+      if (a3.value !== al.tone) a3.value = al.tone;
+    }
+  }
+  if (typeof motivSettings === 'function') {
+    const ms = $('#motivSwitch');
+    if (ms) ms.classList.toggle('on', !!motivSettings().enabled);
+    const mcs = $('#motivCheckSwitch');
+    if (mcs) mcs.classList.toggle('on', !!motivSettings().checkins);
+  }
   const nt = $('#noAchTime');
   if (nt) nt.value = state.settings.noAchievementReminder.time || '21:00';
 }
@@ -694,11 +742,18 @@ function renderAll() {
   renderHero();
   renderPrayer();
   renderHome();
+  if (typeof renderMotivation === 'function') renderMotivation();
+  if (typeof renderRestChip === 'function') renderRestChip();
   renderRemindersTab();
   renderChallenges();
   renderStats();
+  if (typeof renderWeeklyReport === 'function') renderWeeklyReport();
   renderSettings();
   renderCommunity();
+  if (typeof APP_VERSION !== 'undefined') {
+    const av = $('#aboutVersion'); if (av) av.textContent = 'v' + APP_VERSION;
+    const av2 = $('#aboutVer2'); if (av2) av2.textContent = APP_VERSION;
+  }
 }
 
 function switchTab(tab) {
@@ -728,6 +783,8 @@ function openReminderModal(catId, time) {
   $('#reminderTitle').value = '';
   $('#reminderRepeat').value = 'daily';
   $('#reminderTime').value = time || '07:00';
+  const rt = $('#reminderTone');
+  if (rt && typeof alarmToneSelectHtml === 'function') { rt.innerHTML = alarmToneSelectHtml(''); rt.value = ''; }
   $('#daysField').classList.add('hidden');
   $('#dateField').classList.add('hidden');
   $('#reminderDate').value = todayStr();
@@ -738,7 +795,10 @@ function openReminderModal(catId, time) {
 function renderReminderCats() {
   $('#reminderCats').innerHTML = state.categories.map(c =>
     `<button class="cat-opt ${selectedReminderCat === c.id ? 'sel' : ''}" data-rcat="${c.id}">
-      <span class="ico">${c.icon}</span>${esc(c.name)}</button>`).join('');
+      <span class="ico">${c.icon}</span>${esc(c.name)}</button>`).join('') +
+    `<button class="cat-opt ${selectedReminderCat === '__custom' ? 'sel' : ''}" data-rcat="__custom"><span class="ico">➕</span>فئة أخرى</button>`;
+  const cf = $('#customCatField');
+  if (cf) cf.classList.toggle('hidden', selectedReminderCat !== '__custom');
 }
 function renderReminderDays() {
   $('#reminderDays').innerHTML = DAY_SHORT.map((d, i) =>
@@ -747,13 +807,25 @@ function renderReminderDays() {
 function saveReminderFromModal() {
   const time = $('#reminderTime').value || '07:00';
   const repeat = $('#reminderRepeat').value;
+  let catId = selectedReminderCat;
+  if (catId === '__custom') {
+    const nm = ($('#customCatName').value || '').trim().slice(0, 24);
+    if (!nm) { toast('اكتب اسم الفئة الجديدة', 'error'); return; }
+    let cat = state.categories.find(c => (c.name || '').trim() === nm);
+    if (!cat) {
+      cat = { id: 'c_' + uid(), name: nm, icon: '✨', color: '#64748b', points: 10, custom: true };
+      state.categories.push(cat);
+    }
+    catId = cat.id;
+  }
   const r = {
     id: uid(),
-    title: $('#reminderTitle').value.trim() || catOf(selectedReminderCat).name,
-    categoryId: selectedReminderCat,
+    title: $('#reminderTitle').value.trim() || catOf(catId).name,
+    categoryId: catId,
     time, repeat,
     days: repeat === 'weekly' ? selectedDays.slice() : [],
     date: repeat === 'once' ? ($('#reminderDate').value || todayStr()) : null,
+    tone: ($('#reminderTone') && $('#reminderTone').value) || '',
     enabled: true,
     done: {},
     createdAt: Date.now()
@@ -889,16 +961,24 @@ function nativeOccurrences() {
   const out = [];
   const now = Date.now();
   const HORIZON = 21;
+  const today = todayStr();
+  const chFor = (r, cat) => (typeof alarmChannelFor === 'function' ? alarmChannelFor(r, cat) : 'habits');
+  const bodyFor = (r, cat, d) => {
+    const fresh = todayStr(d) === today;
+    if (typeof motivReminderBody === 'function') {
+      try { return motivReminderBody(r, cat, d, fresh); } catch (e) { /* fall through */ }
+    }
+    return `حان وقت ${r.title || cat.name} — ${fmtTime12(r.time)}`;
+  };
   state.reminders.forEach(r => {
     if (r.enabled === false || !r.time) return;
     const cat = catOf(r.categoryId);
     const [h, m] = r.time.split(':').map(Number);
     const title = `${cat.icon} ${r.title || cat.name}`;
-    const body = `حان وقت ${r.title || cat.name} — ${fmtTime12(r.time)}`;
     if (r.repeat === 'once') {
       const d = r.date ? new Date(r.date + 'T00:00:00') : new Date();
       d.setHours(h, m, 0, 0);
-      if (d.getTime() > now + 2000 && !(r.done && r.done[todayStr(d)])) out.push({ when: d.getTime(), title, body });
+      if (d.getTime() > now + 2000 && !(r.done && r.done[todayStr(d)])) out.push({ when: d.getTime(), title, body: bodyFor(r, cat, d), channel: chFor(r, cat) });
       return;
     }
     for (let i = 0; i < HORIZON; i++) {
@@ -906,7 +986,7 @@ function nativeOccurrences() {
       if (d.getTime() <= now + 2000) continue;
       if (r.repeat === 'weekly' && !(r.days || []).includes(d.getDay())) continue;
       if (r.done && r.done[todayStr(d)]) continue;
-      out.push({ when: d.getTime(), title, body });
+      out.push({ when: d.getTime(), title, body: bodyFor(r, cat, d), channel: chFor(r, cat) });
     }
   });
   const na = state.settings.noAchievementReminder;
@@ -916,8 +996,19 @@ function nativeOccurrences() {
       const d = new Date(); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0);
       if (d.getTime() <= now + 2000) continue;
       if (state.history.some(x => x.date === todayStr(d))) continue;
-      out.push({ when: d.getTime(), title: '🌱 لسه مفيش إنجاز النهاردة', body: 'لسه فاضل وقت — اعمل عادة صغيرة قبل ما اليوم يخلص' });
+      let body = 'لسه فاضل وقت — اعمل عادة صغيرة قبل ما اليوم يخلص';
+      if (typeof motivNoAchBody === 'function') {
+        try { body = motivNoAchBody(d, todayStr(d) === today); } catch (e) { /* keep default */ }
+      }
+      out.push({ when: d.getTime(), title: '🌱 لسه مفيش إنجاز النهاردة', body, channel: 'habits' });
     }
+  }
+  // رسائل متابعة إضافية (رجوع بعد غياب + صباح بعد علامة فارقة)
+  if (typeof motivExtraOccurrences === 'function') {
+    try { motivExtraOccurrences(now).forEach(o => out.push(Object.assign({ channel: 'habits' }, o))); } catch (e) { /* ignore */ }
+  }
+  if (typeof weeklyOccurrences === 'function') {
+    try { weeklyOccurrences(now).forEach(o => out.push(o)); } catch (e) { /* ignore */ }
   }
   out.sort((a, b) => a.when - b.when);
   return out.slice(0, 200);
@@ -933,14 +1024,17 @@ function nativeSync(interactive) {
         await ln.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
       }
       if (!ok) return;
-      try {
-        await ln.createChannel({ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true });
-      } catch (e) { /* ignore */ }
+      const channels = (typeof alarmChannels === 'function')
+        ? alarmChannels()
+        : [{ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true }];
+      for (const ch of channels) {
+        try { await ln.createChannel(ch); } catch (e) { /* ignore */ }
+      }
       const list = nativeOccurrences();
       if (!list.length) return;
       await ln.schedule({
         notifications: list.map((o, i) => ({
-          id: 1000 + i, title: o.title, body: o.body, channelId: 'habits',
+          id: 1000 + i, title: o.title, body: o.body, channelId: o.channel || 'habits',
           smallIcon: 'ic_stat_habit', extra: { tab: 'home' },
           schedule: { at: new Date(o.when), allowWhileIdle: true }
         }))
@@ -955,9 +1049,12 @@ function nativeSyncSoon() {
 }
 async function nativeTestNotification() {
   const ln = LN(); if (!ln) return;
-  try {
-    await ln.createChannel({ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true });
-  } catch (e) { /* ignore */ }
+  const chans = (typeof alarmChannels === 'function')
+    ? alarmChannels()
+    : [{ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true }];
+  for (const ch of chans) {
+    try { await ln.createChannel(ch); } catch (e) { /* ignore */ }
+  }
   await ln.schedule({ notifications: [{ id: 999, title: '🔔 تجربة إشعار', body: 'لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓', channelId: 'habits', smallIcon: 'ic_stat_habit', extra: { tab: 'home' }, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true } }] });
   toast('هيوصلك إشعار بعد ثواني — اقفل التطبيق وجرّب 🔔', 'info');
 }
@@ -972,6 +1069,7 @@ async function handleNativeAuthReturn(url) {
     const idToken = q.get('idToken'), accessToken = q.get('accessToken');
     if (!idToken && !accessToken) { toast('تعذّر الدخول بحساب Google', 'error'); return; }
     if (!fb.ready) await initFirebase();
+    await ensureAuthPersistence();
     const cred = firebase.auth.GoogleAuthProvider.credential(idToken || null, accessToken || null);
     await fb.auth.signInWithCredential(cred);
     hideAuthScreen();
@@ -1094,7 +1192,11 @@ function checkDueReminders() {
     if (diff >= 0 && diff <= 10 && !state.fired[key] && !(r.done && r.done[today])) {
       state.fired[key] = Date.now();
       const cat = catOf(r.categoryId);
-      notify(`${cat.icon} ${r.title || cat.name}`, `حان وقت ${r.title || cat.name} — ${fmtTime12(r.time)}`, key);
+      let body = `حان وقت ${r.title || cat.name} — ${fmtTime12(r.time)}`;
+      if (typeof motivReminderBody === 'function') {
+        try { body = motivReminderBody(r, cat, now, true); } catch (e) { /* keep default */ }
+      }
+      notify(`${cat.icon} ${r.title || cat.name}`, body, key);
     }
   });
   const na = state.settings.noAchievementReminder;
@@ -1104,7 +1206,22 @@ function checkDueReminders() {
     const doneToday = state.history.some(x => x.date === today);
     if (nowMin >= h * 60 + m && !doneToday && state.stats.lastFiredNoAch !== today) {
       state.stats.lastFiredNoAch = today;
-      notify('🌱 لسه مفيش إنجاز النهاردة', 'لسه فاضل وقت — اعمل عادة صغيرة قبل ما اليوم يخلص', key);
+      let body = 'لسه فاضل وقت — اعمل عادة صغيرة قبل ما اليوم يخلص';
+      if (typeof motivNoAchBody === 'function') {
+        try { body = motivNoAchBody(now, true); } catch (e) { /* keep default */ }
+      }
+      notify('🌱 لسه مفيش إنجاز النهاردة', body, key);
+    }
+  }
+  const wk = (typeof weeklySettings === 'function') ? weeklySettings() : null;
+  if (wk && wk.enabled) {
+    const [wh, wm] = (wk.time || '20:00').split(':').map(Number);
+    const wkKey = `weekly_${today}`;
+    if (now.getDay() === wk.day && nowMin >= wh * 60 + wm && !state.fired[wkKey]) {
+      state.fired[wkKey] = Date.now();
+      let body = 'شوف تقرير الأسبوع';
+      try { body = weeklySummaryLine(weeklyReport()); } catch (e) { /* keep default */ }
+      notify('📊 تقرير الأسبوع', body, wkKey);
     }
   }
   // تنظيف مفاتيح قديمة
@@ -1145,24 +1262,6 @@ function openSmart() {
       ${suggestions.map(s => `<div class="set-desc" style="margin-bottom:6px">• ${esc(s)}</div>`).join('')}
     </div>`;
   openModal('smartModal');
-}
-
-function shareProgress() {
-  const txt = `أنا في ${state.stats.currentStreak} يوم متواصل 🔥 وجامع ${state.stats.totalPoints} نقطة على تطبيق العادات الذرية 🌱\n${location.origin}`;
-  $('#shareContent').innerHTML = `
-    <div class="card" style="margin-bottom:12px"><div style="font-size:13px;font-weight:700;line-height:1.9">${esc(txt).replace(/\n/g, '<br>')}</div></div>
-    <button class="btn primary block" id="shareNativeBtn" style="margin-bottom:8px">📤 مشاركة</button>
-    <button class="btn block" id="shareWaBtn">💬 واتساب</button>`;
-  openModal('shareModal');
-  $('#shareNativeBtn').onclick = async () => {
-    try {
-      if (navigator.share) await navigator.share({ text: txt });
-      else { await navigator.clipboard.writeText(txt); toast('تم النسخ ✓', 'success'); }
-    } catch (e) { /* المستخدم لغى */ }
-  };
-  $('#shareWaBtn').onclick = () => {
-    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-  };
 }
 
 /* ==========================================================
@@ -1211,6 +1310,7 @@ function authError(msg) {
 }
 function showAuthScreen(force) {
   if (!force && localStorage.getItem(SKIP_AUTH_KEY) === '1') return;
+  if (!force && fb.ready && !fb.authReady) return;
   if (currentAccount()) return;
   const screen = $('#authScreen');
   if (!screen.classList.contains('open')) {
@@ -1292,11 +1392,23 @@ async function initFirebase() {
     fb.auth = firebase.auth();
     fb.db = firebase.firestore();
     fb.ready = true;
+    fb.authReady = false;
+    // نخزّن الجلسة على الجهاز عشان ما يتطلبش تسجيل دخول كل مرة (localStorage/IndexedDB)
+    try {
+      await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    } catch (e) { console.warn('auth persistence', e); }
     fb.auth.onAuthStateChanged(user => {
+      fb.authReady = true;
       fb.user = user;
       if (user) {
+        hideAuthScreen();
         state.linkedUid = user.uid;
-        pullCloud().then(() => { updatePublicProfile(); renderAll(); });
+        pullCloud().then(() => {
+          updatePublicProfile(); renderAll();
+          if (typeof refreshCheers === 'function') refreshCheers();
+        });
+      } else if (!currentAccount()) {
+        showAuthScreen();
       }
       renderAll();
     });
@@ -1320,6 +1432,7 @@ async function loginGoogleCloud() {
     return;
   }
   try {
+    await ensureAuthPersistence();
     const provider = new firebase.auth.GoogleAuthProvider();
     await fb.auth.signInWithPopup(provider);
     toast('تم الدخول بحساب Google ✓', 'success');
@@ -1327,8 +1440,13 @@ async function loginGoogleCloud() {
     toast(translateAuthError(e.code), 'error');
   }
 }
+async function ensureAuthPersistence() {
+  if (!fb.ready || !fb.auth) return;
+  try { await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) { /* ignore */ }
+}
 async function loginEmailCloud() {
   if (!fb.ready) { toast('اربط Firebase الأول من الإعدادات', 'error'); return; }
+  await ensureAuthPersistence();
   const email = $('#authEmail').value.trim();
   const pass = $('#authPassword').value;
   try {
@@ -1337,6 +1455,7 @@ async function loginEmailCloud() {
 }
 async function signupEmailCloud() {
   if (!fb.ready) { toast('اربط Firebase الأول من الإعدادات', 'error'); return; }
+  await ensureAuthPersistence();
   const email = $('#authEmail').value.trim();
   const pass = $('#authPassword').value;
   try {
@@ -1529,11 +1648,17 @@ async function renderFriendsList() {
         <span class="lb-av">${esc((f.displayName || '?').charAt(0))}</span>
         <div class="item-main"><div class="item-title">${esc(f.displayName || 'مستخدم')}</div>
           <div class="item-sub"><span>${f.totalPoints || 0} نقطة</span><span class="tag">${f.currentStreak || 0} 🔥</span></div></div>
+        <button class="btn sm ghost" data-fcnew="${f.friendshipId}" data-name="${esc(f.displayName || '')}">🤝 تحدي</button>
+        <button class="btn sm ghost" data-cheer="${f.friendshipId}" data-name="${esc(f.displayName || '')}">💌 شجّعه</button>
         <button class="btn sm danger" data-unfriend="${f.friendshipId}">حذف</button>
       </div>`;
     });
   }
-  if (!html) html = `<div class="empty"><span class="big">👥</span>لسه مفيش أصدقاء — ابعت طلب صداقة</div>`;
+  if (!html) {
+    html = `<div class="empty"><span class="big">👥</span>لسه مفيش أصدقاء — ضيف صديق وابعتله تشجيع قصير<br>
+      <span style="font-size:11px">التشجيع بيوصل له لما يفتح التطبيق</span><br>
+      <button class="btn sm primary" style="margin-top:10px" data-addfriend>➕ إضافة صديق</button></div>`;
+  }
   el.innerHTML = html;
 }
 
@@ -1563,6 +1688,7 @@ async function sendFriendRequest() {
 function renderCommunity() {
   renderLeaderboardInto('#lbContent');
   renderFriendsList();
+  if (typeof renderFriendChallenges === 'function') renderFriendChallenges();
   $$('#lbTabs button').forEach(b => b.classList.toggle('active', b.dataset.lb === lbTab));
   $$('#lbModalTabs button').forEach(b => b.classList.toggle('active', b.dataset.lb === lbTab));
   const hint = $('#lbHint');
@@ -1776,6 +1902,12 @@ function bindEvents() {
     const a = e.target.closest('[data-accept]');
     const r = e.target.closest('[data-reject]');
     const u = e.target.closest('[data-unfriend]');
+    const c = e.target.closest('[data-cheer]');
+    const add = e.target.closest('[data-addfriend]');
+    const fcn = e.target.closest('[data-fcnew]');
+    if (add) { const ab = $('#addFriendBtn'); if (ab) ab.click(); return; }
+    if (fcn && typeof openFriendChallengeModal === 'function') { openFriendChallengeModal(fcn.dataset.fcnew, fcn.dataset.name || ''); return; }
+    if (c && typeof openCheerModal === 'function') { openCheerModal(c.dataset.cheer, c.dataset.name || ''); return; }
     try {
       if (a) { await fb.db.collection('friendships').doc(a.dataset.accept).update({ status: 'accepted' }); toast('تم القبول ✓', 'success'); }
       if (r) { await fb.db.collection('friendships').doc(r.dataset.reject).delete(); toast('تم الرفض', 'info'); }
@@ -1799,6 +1931,89 @@ function bindEvents() {
     state.settings.noAchievementReminder.time = e.target.value || '21:00';
     save();
   });
+  // يوم الراحة
+  const rb = $('#restBtn');
+  if (rb) rb.addEventListener('click', () => toggleRestDay());
+  // تقرير الأسبوع
+  const wsw = $('#weeklySwitch');
+  if (wsw) wsw.addEventListener('click', () => {
+    const wk = weeklySettings();
+    wk.enabled = !wk.enabled;
+    save(); renderRemindersTab();
+    if (typeof renderWeeklyReport === 'function') renderWeeklyReport();
+    if (isNative()) nativeSync(true);
+    toast(wk.enabled ? 'تقرير الأسبوع اتفعّل (كل يوم أحد 8 مساءً)' : 'تقرير الأسبوع اتقفل', 'info');
+  });
+  // تحديات الأصدقاء
+  const fcb = $('#friendChallengesBox');
+  if (fcb) fcb.addEventListener('click', e => {
+    const log = e.target.closest('[data-fclog]');
+    const cheer = e.target.closest('[data-fccheer]');
+    const neu = e.target.closest('[data-fcnew]');
+    const add = e.target.closest('[data-fcaddfriend]');
+    if (log) { const parts = log.dataset.fclog.split('|'); toggleMyChallengeDay(parts[0], parts[1]); return; }
+    if (cheer) { openCheerModal(cheer.dataset.fccheer, cheer.dataset.name || ''); return; }
+    if (neu) { openFriendChallengeModal(neu.dataset.fcnew, neu.dataset.name || ''); return; }
+    if (add) { const ab = $('#addFriendBtn'); if (ab) ab.click(); return; }
+  });
+  const fstart = $('#fcStartBtn');
+  if (fstart) fstart.addEventListener('click', () => {
+    if (!friendChallengeTarget) return;
+    const sel = $('#fcHabit'), free = $('#fcHabitText');
+    const habit = (free && free.value.trim()) || (sel && sel.value) || '';
+    createFriendChallenge(friendChallengeTarget.id, habit, $('#fcDays').value, friendChallengeTarget.name);
+  });
+  // المنبّه والنغمات
+  if (typeof alarmSettings === 'function') {
+    const a1 = $('#alarmSwitch');
+    if (a1) a1.addEventListener('click', () => {
+      const al = alarmSettings();
+      al.enabled = !al.enabled;
+      save(); renderRemindersTab();
+      if (isNative()) nativeSync(true);
+      toast(al.enabled ? 'صوت المنبّه اتفعّل' : 'صوت المنبّه اتقفل', 'info');
+    });
+    const a2 = $('#fajrAdhanSwitch');
+    if (a2) a2.addEventListener('click', () => {
+      const al = alarmSettings();
+      al.fajrAdhan = !al.fajrAdhan;
+      save(); renderRemindersTab();
+      if (isNative()) nativeSync(true);
+    });
+    const a3 = $('#alarmTone');
+    if (a3) a3.addEventListener('change', e => {
+      alarmSettings().tone = e.target.value;
+      save();
+      if (isNative()) nativeSync(true);
+    });
+    const ap = $('#alarmPreview');
+    if (ap) ap.addEventListener('click', () => alarmPreview($('#alarmTone').value));
+  }
+  // التشجيع والتحفيز
+  if (typeof motivSettings === 'function') {
+    const ms = $('#motivSwitch');
+    if (ms) ms.addEventListener('click', () => {
+      const st = motivSettings();
+      st.enabled = !st.enabled;
+      save(); renderRemindersTab();
+      if (typeof renderMotivation === 'function') renderMotivation();
+      if (isNative()) nativeSync(true);
+    });
+    const mcs = $('#motivCheckSwitch');
+    if (mcs) mcs.addEventListener('click', () => {
+      const st = motivSettings();
+      st.checkins = !st.checkins;
+      save(); renderRemindersTab();
+      if (isNative()) nativeSync(true);
+    });
+    const cp = $('#cheerPresets');
+    if (cp) cp.addEventListener('click', e => {
+      const b = e.target.closest('[data-cheer]');
+      if (b) sendCheer(CHEER_PRESETS[Number(b.dataset.cheer)]);
+    });
+    const cs = $('#cheerSendBtn');
+    if (cs) cs.addEventListener('click', () => sendCheer($('#cheerText').value));
+  }
 
   // الإعدادات
   $('#darkSwitch').addEventListener('click', toggleTheme);
@@ -1986,9 +2201,17 @@ function init() {
   switchTab(valid.includes(hash) ? hash : 'home');
   trackOpen();
   registerSW();
-  initFirebase().then(() => {
+  initFirebase().then(ok => {
     renderAll();
-    if (!currentAccount() && !fb.user) showAuthScreen();
+    if (!ok) { if (!currentAccount()) showAuthScreen(); return; }
+    let waited = 0;
+    const check = () => {
+      if (fb.user || currentAccount()) { hideAuthScreen(); return; }
+      if (fb.authReady || waited >= 4000) { showAuthScreen(); return; }
+      waited += 300;
+      setTimeout(check, 300);
+    };
+    setTimeout(check, 300);
   });
   refreshPrayerTimes(false, true).catch(() => {});
   checkDueReminders();
@@ -1996,7 +2219,11 @@ function init() {
   scheduleTriggers(false);
   initNativeBridge();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { checkDueReminders(); renderAll(); if (isNative()) nativeSync(false); }
+    if (!document.hidden) {
+      checkDueReminders(); renderAll();
+      if (typeof refreshCheers === 'function') refreshCheers();
+      if (isNative()) nativeSync(false);
+    }
   });
 }
 

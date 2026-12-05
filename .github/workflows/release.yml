@@ -1,0 +1,35 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag to release'
+        required: true
+        default: 'v2.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or update the release with the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          FILE=$(ls releases/*.apk | head -1)
+          echo "tag=$TAG file=$FILE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" \
+              --title "العادات الذرية $TAG" \
+              --notes "نسخة $TAG: منبّه بصوت عالي ونغمات تختارها، أذان للفجر، تقرير أسبوعي، تحديات مع الأصدقاء، يوم راحة، بطاقة مشاركة، صفحة عن التطبيق، وأيقونة جديدة."
+          fi

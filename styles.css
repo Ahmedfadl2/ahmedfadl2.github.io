@@ -319,3 +319,146 @@ main{max-width:620px;margin:0 auto;padding:14px 14px 44px}
 .hidden{display:none!important}
 .scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .scroll-x::-webkit-scrollbar{display:none}
+
+
+/* ===== بطاقة التشجيع والتحفيز ===== */
+.motiv-card{
+  position:relative;overflow:hidden;border-radius:20px;padding:14px 16px;margin-bottom:12px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--p1) 16%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--p1) 8%, var(--card)), var(--card));
+  border:1px solid color-mix(in srgb, var(--p1) 22%, var(--border));
+  box-shadow:var(--shadow);
+  animation:motivIn .45s ease both;
+}
+.motiv-card::before{
+  content:'';position:absolute;inset-inline-end:-40px;top:-64px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle, color-mix(in srgb, var(--p1) 24%, transparent), transparent 70%);
+  pointer-events:none;
+}
+@keyframes motivIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.motiv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.motiv-hello{font-size:13px;font-weight:700;color:var(--text-soft)}
+.motiv-streak{
+  font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;
+  background:color-mix(in srgb, var(--p1) 14%, transparent);color:var(--p2);
+  border:1px solid color-mix(in srgb, var(--p1) 26%, transparent);
+}
+[data-theme="dark"] .motiv-streak{color:var(--p1)}
+.motiv-line{font-size:15px;font-weight:600;line-height:1.75;margin:8px 0 2px;position:relative;z-index:1}
+.motiv-prog{display:flex;align-items:center;gap:8px;margin-top:10px;position:relative;z-index:1}
+.motiv-bar{flex:1;height:7px;border-radius:999px;background:var(--soft2);overflow:hidden}
+.motiv-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--p1),var(--p2));transition:width .5s ease}
+.motiv-prog span{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.cheer-in{
+  margin-top:12px;padding:10px 12px;border-radius:14px;position:relative;z-index:1;
+  background:color-mix(in srgb, var(--p1) 8%, var(--soft));
+  border:1px dashed color-mix(in srgb, var(--p1) 34%, var(--border));
+  display:flex;flex-direction:column;gap:6px;align-items:flex-start;
+  animation:motivIn .4s ease both;
+}
+.cheer-from{font-size:11px;font-weight:800;color:var(--muted)}
+.cheer-text{font-size:14px;font-weight:600;line-height:1.6}
+.cheer-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cheer-chip{
+  padding:9px 13px;border-radius:999px;font-size:13px;font-weight:600;
+  background:var(--soft);border:1px solid var(--border);color:var(--text);
+  transition:transform .15s,background .15s,border-color .15s;
+}
+.cheer-chip:hover{background:color-mix(in srgb, var(--p1) 12%, var(--soft));border-color:color-mix(in srgb, var(--p1) 40%, var(--border))}
+.cheer-chip:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){
+  .motiv-card,.cheer-in{animation:none}
+  .motiv-bar i{transition:none}
+}
+
+/* ===== صقل بصري عام (v2.1) ===== */
+.section{margin-bottom:20px}
+.section-head{align-items:center;margin-bottom:9px}
+.section-head>span:first-child{font-weight:800;font-size:14px;letter-spacing:-.2px}
+.card{border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.05)}
+.item{border-radius:16px;transition:transform .15s ease,box-shadow .2s ease}
+.item:active{transform:scale(.995)}
+.empty{
+  border:1px dashed var(--border);border-radius:18px;padding:26px 18px;line-height:1.9;
+  background:color-mix(in srgb,var(--card) 65%,transparent);
+}
+.empty .big{font-size:26px;display:block;margin-bottom:6px}
+.btn{font-weight:700;letter-spacing:-.1px;min-height:40px}
+.btn.primary{box-shadow:0 6px 16px color-mix(in srgb,var(--p1) 30%,transparent)}
+.sheet{border-radius:26px 26px 0 0}
+.input{border-radius:14px}
+.set-label{font-weight:700}
+.set-desc{line-height:1.65}
+.tone-preview{display:flex;align-items:center;gap:6px}
+
+/* ===== عن التطبيق ===== */
+.about-card{display:flex;flex-direction:column;gap:12px}
+.about-head{display:flex;align-items:center;gap:12px}
+.about-logo{width:56px;height:56px;border-radius:16px;box-shadow:0 6px 18px color-mix(in srgb,var(--p1) 28%,transparent)}
+.about-name{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.about-tag{font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+.about-rows{display:flex;flex-direction:column;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:4px 0}
+.about-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px}
+.about-row span{color:var(--muted);font-weight:600}
+.about-row b{font-weight:700}
+.about-row a{color:var(--p2);font-weight:700;text-decoration:none;direction:ltr}
+[data-theme="dark"] .about-row a{color:var(--p1)}
+.about-text{font-size:13px;line-height:1.9;color:var(--text-soft)}
+.about-credits{font-size:11.5px;line-height:1.85;color:var(--muted);background:var(--soft);border-radius:14px;padding:11px 13px;display:flex;flex-direction:column;gap:4px}
+.about-credit-title{font-weight:800;color:var(--text-soft)}
+.about-credits a{color:var(--p2);font-weight:700;text-decoration:none}
+[data-theme="dark"] .about-credits a{color:var(--p1)}
+
+/* ===== تقرير الأسبوع ===== */
+.wk-card{
+  border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--p1) 8%,var(--card)),var(--card));
+  border:1px solid color-mix(in srgb,var(--p1) 20%,var(--border));box-shadow:var(--shadow);
+}
+.wk-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.wk-title{font-size:15px;font-weight:800;letter-spacing:-.2px}
+.wk-sub{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.wk-score{font-size:24px;font-weight:800;color:var(--p2);line-height:1}
+[data-theme="dark"] .wk-score{color:var(--p1)}
+.wk-score span{font-size:11px;font-weight:700;color:var(--muted);margin-inline-start:4px}
+.wk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wk-cell{background:var(--soft);border-radius:14px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.wk-cell span{font-size:10.5px;font-weight:700;color:var(--muted)}
+.wk-cell b{font-size:13.5px;font-weight:800}
+.wk-cell i{font-size:10.5px;font-style:normal;color:var(--faint);font-weight:600}
+.wk-cell.good{border:1px solid color-mix(in srgb,var(--p1) 32%,transparent)}
+.wk-cell.bad{border:1px solid color-mix(in srgb,var(--warn) 32%,transparent)}
+.wk-line{font-size:12.5px;line-height:1.85;color:var(--text-soft);font-weight:600;background:var(--card);border-radius:12px;padding:9px 11px;border:1px solid var(--border)}
+
+/* ===== تحديات الأصدقاء ===== */
+.fc-card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;padding:13px 14px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;margin-bottom:10px;
+}
+.fc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fc-habit{font-weight:800;font-size:14px}
+.fc-badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--p1) 12%,transparent);color:var(--p2)}
+[data-theme="dark"] .fc-badge{color:var(--p1)}
+.fc-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fc-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:5px}
+.fc-row span{color:var(--muted)}
+.fc-bar{height:7px;border-radius:999px;background:var(--soft2);overflow:hidden}
+.fc-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p1),var(--p2));border-radius:999px;transition:width .4s ease}
+.fc-bar.them i{background:linear-gradient(90deg,var(--warn),#f97316)}
+.fc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fc-lead{font-size:11.5px;font-weight:800;color:var(--muted)}
+.fc-lead.up{color:var(--p2)}
+[data-theme="dark"] .fc-lead.up{color:var(--p1)}
+.fc-lead.down{color:var(--warn)}
+.fc-actions{display:flex;gap:6px}
+
+.about-row b.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* ===== بطاقة المشاركة ===== */
+.share-preview{width:100%;border-radius:18px;display:block;margin-bottom:10px;box-shadow:var(--shadow);border:1px solid var(--border)}
+/* ===== يوم الراحة ===== */
+.chip.on{background:color-mix(in srgb,var(--p1) 18%,var(--card));border-color:color-mix(in srgb,var(--p1) 45%,var(--border));color:var(--p2);font-weight:800}
+[data-theme="dark"] .chip.on{color:var(--p1)}
+.chip.dim{opacity:.55}
+.cat-opt[data-rcat="__custom"]{border-style:dashed}

@@ -56,6 +56,8 @@
 <main>
   <!-- ===== الرئيسية ===== -->
   <section class="tab active" id="tab-home">
+    <div class="motiv-card" id="motivCard"></div>
+
     <div class="hero">
       <div class="hero-top">
         <div>
@@ -79,6 +81,7 @@
     <div class="chips">
       <button class="chip" id="smartBtn">🔥 ذكي</button>
       <button class="chip" id="shareBtn">👥 مشاركة</button>
+      <button class="chip" id="restBtn">🌙 يوم راحة</button>
     </div>
 
     <div class="section">
@@ -129,6 +132,33 @@
           <input class="input" type="time" id="noAchTime" style="width:120px;padding:8px 10px">
         </div>
         <div class="set-row">
+          <div><div class="set-label">صوت المنبّه</div><div class="set-desc">التنبيه يرن بصوت عالي زي المنبّه (في تطبيق الأندرويد)</div></div>
+          <div class="switch" id="alarmSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">نغمة التنبيه</div><div class="set-desc">الافتراضية لكل التنبيهات — وتقدر تغيّرها لكل تنبيه لوحده</div></div>
+          <div class="tone-preview">
+            <select class="input" id="alarmTone" style="width:140px;padding:8px 10px"></select>
+            <button class="btn sm ghost" id="alarmPreview" aria-label="اسمع النغمة">▶</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">أذان الفجر</div><div class="set-desc">تنبيه الفجر يرن بالأذان تلقائيًا</div></div>
+          <div class="switch" id="fajrAdhanSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">تقرير الأسبوع</div><div class="set-desc">إشعار قصير كل يوم أحد 8 مساءً بأقوى يوم وأكتر عادة بتفوتك</div></div>
+          <div class="switch" id="weeklySwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">رسائل التشجيع</div><div class="set-desc">رسائل بالمصري على مقاس تقدّمك، في التنبيهات وفي التطبيق</div></div>
+          <div class="switch" id="motivSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">رسائل المتابعة لو غبت</div><div class="set-desc">رسالة هادية، مرة في اليوم وبحد أقصى 3 أيام بعد آخر إنجاز</div></div>
+          <div class="switch" id="motivCheckSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
           <div><div class="set-label">تجربة إشعار</div><div class="set-desc">للتأكد إن الإشعارات شغالة</div></div>
           <button class="btn sm" id="testNotifBtn">تجربة</button>
         </div>
@@ -168,6 +198,10 @@
       </div>
     </div>
     <div class="section">
+      <div class="section-head"><span>🤝 تحديات مع الأصدقاء</span></div>
+      <div class="list" id="friendChallengesBox"></div>
+    </div>
+    <div class="section">
       <div class="section-head"><span>👥 الأصدقاء</span><button class="btn sm" id="addFriendBtn">+ إضافة صديق</button></div>
       <div class="list" id="friendsList"></div>
     </div>
@@ -182,6 +216,10 @@
 
   <!-- ===== الإحصائيات ===== -->
   <section class="tab" id="tab-stats">
+    <div class="section">
+      <div class="section-head"><span>📊 تقرير الأسبوع</span><span class="hint">آخر 7 أيام</span></div>
+      <div id="weeklyReport"></div>
+    </div>
     <div class="section">
       <div class="section-head"><span>⭐ الشارات</span><span class="hint" id="badgesHint">0/12</span></div>
       <div class="badge-grid" id="badgeGrid"></div>
@@ -292,10 +330,28 @@
       </div>
     </div>
     <div class="section">
-      <div class="section-head"><span>ℹ️ عن التطبيق</span></div>
-      <div class="card">
-        <div class="set-desc">العادات الذرية — نسخة 2.0</div>
-        <div class="set-desc" style="margin-top:4px">تطبيق ويب قابل للتثبيت، بياناتك محفوظة على جهازك، ومزامنة اختيارية مع Firebase.</div>
+      <div class="section-head"><span>ℹ️ عن التطبيق</span><span class="hint" id="aboutVersion">—</span></div>
+      <div class="card about-card">
+        <div class="about-head">
+          <img class="about-logo" src="./icon-192.png" alt="العادات الذرية" width="56" height="56">
+          <div>
+            <div class="about-name">العادات الذرية</div>
+            <div class="about-tag">عادات صغيرة، فرق كبير</div>
+          </div>
+        </div>
+        <div class="about-rows">
+          <div class="about-row"><span>المطوّر</span><b>Ahmed Fadl</b></div>
+          <div class="about-row"><span>الإصدار</span><b id="aboutVer2">—</b></div>
+          <div class="about-row"><span>حقوق النشر</span><b class="ltr">© 2026 Ahmed Fadl</b></div>
+          <div class="about-row"><span>تواصل</span><a href="https://github.com/Ahmedfadl2" target="_blank" rel="noopener">github.com/Ahmedfadl2</a></div>
+        </div>
+        <p class="about-text">تطبيق يساعدك تبني عادات صغيرة كل يوم: تنبيهات بمواعيدك، تحديات، نقاط وسلاسل، ومواقيت الصلاة. بياناتك محفوظة على جهازك، والمزامنة مع السحابة اختيارية.</p>
+        <div class="about-credits">
+          <div class="about-credit-title">شكر وتقدير</div>
+          <div>نغمات التنبيه الثلاثة صُمّمت خصيصًا لهذا التطبيق.</div>
+          <div>الأذان: تسجيل «Adhan» من ويكيميديا كومنز برخصة CC0 1.0 (ملكية عامة)، بصوت Aishatu98 — <a href="https://commons.wikimedia.org/wiki/File:Adhan.ogg" target="_blank" rel="noopener">المصدر</a>.</div>
+        </div>
+        <a class="btn block" href="https://ahmedfadl2.github.io/" target="_blank" rel="noopener">الموقع الرسمي</a>
       </div>
     </div>
   </section>
@@ -317,6 +373,11 @@
   <div class="sheet">
     <div class="sheet-head"><div class="sheet-title">⏰ تنبيه جديد</div><button class="x" data-close>✕</button></div>
     <div class="field"><label class="label">التصنيف</label><div class="cat-grid" id="reminderCats"></div></div>
+    <div class="field hidden" id="customCatField">
+      <label class="label">اسم الفئة الجديدة</label>
+      <input class="input" id="customCatName" maxlength="24" placeholder="مثال: مذاكرة إنجليزي">
+      <div class="set-desc" style="margin-top:6px">هتتضاف لقائمة الفئات وتفضل موجودة بعد كده</div>
+    </div>
     <div class="field"><label class="label">العنوان (اختياري)</label><input class="input" id="reminderTitle" placeholder="صلاة الفجر"></div>
     <div class="field"><label class="label">الوقت</label>
       <div class="row"><input class="input" type="time" id="reminderTime" value="07:00" style="flex:1"><button class="btn sm" id="fromPrayerBtn">🕌 جلب من المواقيت</button></div>
@@ -327,6 +388,10 @@
         <option value="weekly">أيام محددة</option>
         <option value="once">مرة واحدة</option>
       </select>
+    </div>
+    <div class="field"><label class="label">نغمة التنبيه</label>
+      <select class="input" id="reminderTone"></select>
+      <div class="set-desc" style="margin-top:6px">سيبها «زي الافتراضي» وتاخد نغمتك العامة، والفجر بياخد الأذان تلقائيًا</div>
     </div>
     <div class="field hidden" id="daysField"><label class="label">الأيام</label><div class="days" id="reminderDays"></div></div>
     <div class="field hidden" id="dateField"><label class="label">التاريخ</label><input class="input" type="date" id="reminderDate"></div>
@@ -407,6 +472,35 @@
   </div>
 </div>
 
+<!-- ===== نافذة تشجيع صديق ===== -->
+<div class="modal" id="cheerModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">💌 تشجيع</div><button class="x" data-close>✕</button></div>
+    <div class="set-desc" id="cheerTo" style="margin-bottom:10px"></div>
+    <div class="cheer-presets" id="cheerPresets"></div>
+    <div class="field"><label class="label">أو اكتب رسالتك (80 حرف كحد أقصى)</label><input class="input" id="cheerText" maxlength="80" placeholder="عاش يا بطل، كمّل كده"></div>
+    <button class="btn primary block" id="cheerSendBtn">إرسال التشجيع</button>
+  </div>
+</div>
+
+<!-- ===== نافذة تحدي مع صديق ===== -->
+<div class="modal" id="friendChallengeModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">🤝 تحدي مع صديق</div><button class="x" data-close>✕</button></div>
+    <div class="set-desc" id="fcTo" style="margin-bottom:10px"></div>
+    <div class="field"><label class="label">العادة</label><select class="input" id="fcHabit"></select></div>
+    <div class="field"><label class="label">أو اكتب عادة تانية (اختياري)</label><input class="input" id="fcHabitText" maxlength="40" placeholder="مثال: قراءة 10 صفحات"></div>
+    <div class="field"><label class="label">المدة</label>
+      <select class="input" id="fcDays">
+        <option value="7">7 أيام</option>
+        <option value="21">21 يوم</option>
+        <option value="30">30 يوم</option>
+      </select>
+    </div>
+    <button class="btn primary block" id="fcStartBtn">ابدأ التحدي</button>
+  </div>
+</div>
+
 <!-- ===== نافذة إضافة صديق ===== -->
 <div class="modal" id="friendModal">
   <div class="sheet">
@@ -416,6 +510,11 @@
   </div>
 </div>
 
+<script src="./motivation.js" defer></script>
+<script src="./alarm.js" defer></script>
+<script src="./weekly.js" defer></script>
+<script src="./rest.js" defer></script>
+<script src="./social.js" defer></script>
 <script src="./app.js" defer></script>
 </body>
 </html>
