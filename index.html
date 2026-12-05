@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light" data-palette="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10b981">
+<meta name="description" content="بناء عادات ذرية صغيرة تُحدث فرقاً كبيراً — تنبيهات، تحديات، نقاط، ومواقيت الصلاة">
+<title>العادات الذرية — تنبيهات وتحديات</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="العادات الذرية">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js" defer></script>
+</head>
+<body>
+
+<!-- ===== شاشة الدخول ===== -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-box">
+    <div class="auth-title">العادات الذرية</div>
+    <div class="auth-sub">سجّل دخولك لحفظ تقدمك ومزامنته بين أجهزتك</div>
+    <div class="auth-err" id="authErr"></div>
+    <button class="auth-btn google" id="googleLoginBtn">
+      <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.3 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.5 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2 15.5-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.9 2.4-6.4 0-11.8-3.7-13.7-9.8l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+      الدخول بحساب Google
+    </button>
+    <div class="divider">أو بالبريد الإلكتروني</div>
+    <input class="input" type="email" id="authEmail" placeholder="البريد الإلكتروني" autocomplete="email" style="margin-bottom:9px">
+    <input class="input" type="password" id="authPassword" placeholder="كلمة المرور" autocomplete="current-password" style="margin-bottom:11px">
+    <button class="auth-btn primary" id="emailLoginBtn">تسجيل الدخول</button>
+    <button class="auth-btn" id="emailSignupBtn">إنشاء حساب جديد</button>
+    <button class="auth-btn ghost" id="skipAuthBtn">متابعة بدون حساب</button>
+  </div>
+</div>
+
+<!-- ===== الهيدر ===== -->
+<header class="app-header">
+  <div class="brand">العادات الذرية</div>
+  <div class="hdr-actions">
+    <button class="icon-btn" id="themeToggle" aria-label="الوضع الليلي">🌙</button>
+    <div class="points-pill" id="pointsPill">⭐ <span id="pointsVal">0</span></div>
+    <button class="avatar" id="avatarBtn" aria-label="الحساب">A</button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== الرئيسية ===== -->
+  <section class="tab active" id="tab-home">
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="hero-title">التقدم</div>
+          <div class="hero-pct" id="heroPct">0%</div>
+        </div>
+        <div style="text-align:center">
+          <div class="hero-title">السلسلة</div>
+          <div class="hero-pct" id="heroStreak">0 🔥</div>
+        </div>
+      </div>
+      <div class="seg" id="periodSeg">
+        <button data-period="week" class="active">أسبوع</button>
+        <button data-period="month">شهر</button>
+        <button data-period="year">سنة</button>
+      </div>
+      <div class="bar"><i id="heroBar" style="width:0%"></i></div>
+      <div class="hero-sub"><span id="heroDone">0 منجَز</span><span id="heroPoints">0 نقطة</span></div>
+    </div>
+
+    <div class="chips">
+      <button class="chip" id="smartBtn">🔥 ذكي</button>
+      <button class="chip" id="shareBtn">👥 مشاركة</button>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>🕌 مواقيت الصلاة</span>
+        <span class="hint" id="prayerHint">—</span>
+      </div>
+      <div class="prayer-card" id="prayerCard"></div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn sm ghost" id="prayerRefreshBtn" style="flex:1">🔄 تحديث المواقيت</button>
+        <button class="btn sm ghost" id="prayerCityBtn" style="flex:1">📍 تغيير المدينة</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>⏰ تنبيهات اليوم</span>
+        <button class="btn sm" id="addReminderBtn">+ إضافة</button>
+      </div>
+      <div class="list" id="todayList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span>🎯 تحديات نشطة</span><span class="hint" id="activeChallengesHint"></span></div>
+      <div class="list" id="homeChallenges"></div>
+    </div>
+  </section>
+
+  <!-- ===== التنبيهات ===== -->
+  <section class="tab" id="tab-reminders">
+    <div class="section">
+      <div class="section-head"><span>⏰ كل التنبيهات</span><button class="btn sm" id="addReminderBtn2">+ إضافة</button></div>
+      <div class="list" id="allReminders"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🔔 الإشعارات</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">تفعيل إشعارات المتصفح</div><div class="set-desc" id="notifStatus">غير مفعّلة</div></div>
+          <button class="btn sm primary" id="notifEnableBtn">تفعيل</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">تذكير «مفيش إنجاز النهاردة»</div><div class="set-desc">تنبيه لو اليوم عدّى من غير أي إنجاز</div></div>
+          <div class="switch" id="noAchSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">وقت التذكير</div><div class="set-desc">افتراضي 9:00 م</div></div>
+          <input class="input" type="time" id="noAchTime" style="width:120px;padding:8px 10px">
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">تجربة إشعار</div><div class="set-desc">للتأكد إن الإشعارات شغالة</div></div>
+          <button class="btn sm" id="testNotifBtn">تجربة</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== التحديات ===== -->
+  <section class="tab" id="tab-challenges">
+    <div class="section">
+      <div class="section-head"><span>🎯 التحديات</span><button class="btn sm" id="addChallengeBtn">+ تحدي جديد</button></div>
+      <div class="list" id="challengeList"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🏆 لوحة المتصدرين</span></div>
+      <div class="card">
+        <div class="set-desc" style="margin-bottom:10px">قارن نقاطك مع كل المستخدمين أو مع أصدقائك</div>
+        <button class="btn primary block" id="openLeaderboardBtn">افتح لوحة المتصدرين</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>📊 التوزيع</span></div>
+      <div class="card"><div class="chart-wrap"><canvas id="chartChallenges"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ===== المجتمع ===== -->
+  <section class="tab" id="tab-community">
+    <div class="section">
+      <div class="section-head"><span>🏆 لوحة المتصدرين</span><span class="hint" id="lbHint"></span></div>
+      <div class="card">
+        <div class="seg-tabs" id="lbTabs">
+          <button data-lb="global" class="active">🌍 عام</button>
+          <button data-lb="friends">👥 أصدقاء</button>
+        </div>
+        <div id="lbContent"><div class="empty">سجّل دخولك لعرض الترتيب</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>👥 الأصدقاء</span><button class="btn sm" id="addFriendBtn">+ إضافة صديق</button></div>
+      <div class="list" id="friendsList"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>📣 مشاركة التقدم</span></div>
+      <div class="card">
+        <div class="set-desc" style="margin-bottom:10px">شارك إنجازك مع أصحابك على واتساب أو أي تطبيق</div>
+        <button class="btn primary block" id="shareProgressBtn">شارك إنجازي</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== الإحصائيات ===== -->
+  <section class="tab" id="tab-stats">
+    <div class="section">
+      <div class="section-head"><span>⭐ الشارات</span><span class="hint" id="badgesHint">0/12</span></div>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>📈 أرقام سريعة</span></div>
+      <div class="grid3">
+        <div class="stat"><div class="v" id="stPoints">0</div><div class="k">إجمالي النقاط</div></div>
+        <div class="stat"><div class="v" id="stStreak">0</div><div class="k">السلسلة الحالية</div></div>
+        <div class="stat"><div class="v" id="stBest">0</div><div class="k">أطول سلسلة</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🧠 إحصائيات متقدمة</span></div>
+      <div class="grid2">
+        <div class="stat"><div class="v" id="stAdherence">0%</div><div class="k">الالتزام (من بدايتك)</div></div>
+        <div class="stat"><div class="v" id="stAvg">0</div><div class="k">متوسط نقاط/يوم</div></div>
+        <div class="stat"><div class="v" id="stBestDay">—</div><div class="k">أفضل يوم</div></div>
+        <div class="stat"><div class="v" id="stBestCat">—</div><div class="k">أفضل نشاط</div></div>
+        <div class="stat"><div class="v" id="stWeek">0</div><div class="k">نقاط هذا الأسبوع</div></div>
+        <div class="stat"><div class="v" id="stWeekDiff">—</div><div class="k">مقارنة بالأسبوع اللي فات</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>📊 التوزيع</span></div>
+      <div class="card"><div class="chart-wrap"><canvas id="chartStats"></canvas></div></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🗓️ آخر 7 أيام</span></div>
+      <div class="card" id="last7"></div>
+    </div>
+  </section>
+
+  <!-- ===== الإعدادات ===== -->
+  <section class="tab" id="tab-settings">
+    <div class="section">
+      <div class="section-head"><span>🎨 المظهر</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">🌙 الوضع الليلي</div><div class="set-desc">مريح للعين بالليل</div></div>
+          <div class="switch" id="darkSwitch"><i></i></div>
+        </div>
+        <div class="set-row" style="display:block">
+          <div class="set-label" style="margin-bottom:9px">الثيم</div>
+          <div class="swatches" id="palettes"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>☁️ السحابة</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label" id="fbStatusLabel">Firebase غير مربوط</div><div class="set-desc" id="fbStatusDesc">اربط مشروعك لمزامنة البيانات والمسابقة مع الأصدقاء</div></div>
+          <button class="btn sm primary" id="fbConnectBtn">ربط</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">مزامنة الآن</div><div class="set-desc" id="syncStatus">آخر مزامنة: —</div></div>
+          <button class="btn sm" id="syncNowBtn">مزامنة</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">الحساب</div><div class="set-desc" id="accountStatus">بدون حساب</div></div>
+          <button class="btn sm" id="accountBtn">دخول</button>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🕌 الصلاة</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">طريقة الحساب</div><div class="set-desc">الهيئة المصرية العامة للمساحة</div></div>
+          <select class="input" id="methodSelect" style="width:150px;padding:8px 10px"></select>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">المدينة</div><div class="set-desc" id="cityLabel">—</div></div>
+          <select class="input" id="citySelect" style="width:150px;padding:8px 10px"></select>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>👤 الحساب</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">الاسم الظاهر</div><div class="set-desc" id="nameStatus">—</div></div>
+          <button class="btn sm" id="nameBtn">تعديل</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">تثبيت التطبيق</div><div class="set-desc">أضِفه لشاشة هاتفك</div></div>
+          <button class="btn sm" id="installBtn">تثبيت</button>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>💾 البيانات</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">تصدير نسخة احتياطية</div><div class="set-desc">ملف JSON فيه كل بياناتك</div></div>
+          <button class="btn sm" id="exportBtn">تصدير</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">استيراد نسخة</div><div class="set-desc">استرجع بياناتك من ملف</div></div>
+          <button class="btn sm" id="importBtn">استيراد</button>
+          <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+        </div>
+        <div class="set-row">
+          <div><div class="set-label" style="color:var(--danger)">تصفير كل البيانات</div><div class="set-desc">لا يمكن الرجوع بعدها</div></div>
+          <button class="btn sm danger" id="resetBtn">تصفير</button>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>ℹ️ عن التطبيق</span></div>
+      <div class="card">
+        <div class="set-desc">العادات الذرية — نسخة 2.0</div>
+        <div class="set-desc" style="margin-top:4px">تطبيق ويب قابل للتثبيت، بياناتك محفوظة على جهازك، ومزامنة اختيارية مع Firebase.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="home"><span class="ni">🏠</span>الرئيسية</button>
+  <button class="nav-btn" data-tab="reminders"><span class="ni">⏰</span>التنبيهات</button>
+  <button class="nav-btn" data-tab="challenges"><span class="ni">🎯</span>التحديات</button>
+  <button class="nav-btn" data-tab="community"><span class="ni">👥</span>المجتمع</button>
+  <button class="nav-btn" data-tab="stats"><span class="ni">📊</span>الإحصائيات</button>
+  <button class="nav-btn" data-tab="settings"><span class="ni">⚙️</span>الإعدادات</button>
+</nav>
+
+<button class="fab" id="fabBtn" aria-label="إضافة">＋</button>
+
+<!-- ===== نافذة تنبيه ===== -->
+<div class="modal" id="reminderModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">⏰ تنبيه جديد</div><button class="x" data-close>✕</button></div>
+    <div class="field"><label class="label">التصنيف</label><div class="cat-grid" id="reminderCats"></div></div>
+    <div class="field"><label class="label">العنوان (اختياري)</label><input class="input" id="reminderTitle" placeholder="صلاة الفجر"></div>
+    <div class="field"><label class="label">الوقت</label>
+      <div class="row"><input class="input" type="time" id="reminderTime" value="07:00" style="flex:1"><button class="btn sm" id="fromPrayerBtn">🕌 جلب من المواقيت</button></div>
+    </div>
+    <div class="field"><label class="label">التكرار</label>
+      <select class="input" id="reminderRepeat">
+        <option value="daily">كل يوم</option>
+        <option value="weekly">أيام محددة</option>
+        <option value="once">مرة واحدة</option>
+      </select>
+    </div>
+    <div class="field hidden" id="daysField"><label class="label">الأيام</label><div class="days" id="reminderDays"></div></div>
+    <div class="field hidden" id="dateField"><label class="label">التاريخ</label><input class="input" type="date" id="reminderDate"></div>
+    <button class="btn primary block" id="saveReminderBtn">حفظ</button>
+  </div>
+</div>
+
+<!-- ===== نافذة تحدي ===== -->
+<div class="modal" id="challengeModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">🎯 تحدي جديد</div><button class="x" data-close>✕</button></div>
+    <div class="field"><label class="label">التصنيف</label><div class="cat-grid" id="challengeCats"></div></div>
+    <div class="field"><label class="label">اسم التحدي</label><input class="input" id="challengeTitle" placeholder="مثال: 30 يوم قرآن"></div>
+    <div class="field"><label class="label">المدة (أيام)</label><input class="input" type="number" id="challengeDays" value="30" min="1" max="365"></div>
+    <div class="field"><label class="label">أيام في الأسبوع</label><input class="input" type="number" id="challengePerWeek" value="7" min="1" max="7"></div>
+    <div class="field"><label class="label">مكافأة الإكمال (نقاط إضافية)</label><input class="input" type="number" id="challengeBonus" value="50" min="0" max="1000"></div>
+    <button class="btn primary block" id="saveChallengeBtn">ابدأ التحدي</button>
+  </div>
+</div>
+
+<!-- ===== نافذة لوحة المتصدرين ===== -->
+<div class="modal" id="leaderboardModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">🏆 لوحة المتصدرين</div><button class="x" data-close>✕</button></div>
+    <div class="seg-tabs" id="lbModalTabs">
+      <button data-lb="global" class="active">🌍 عام</button>
+      <button data-lb="friends">👥 أصدقاء</button>
+    </div>
+    <div id="lbModalContent"></div>
+  </div>
+</div>
+
+<!-- ===== نافذة Firebase ===== -->
+<div class="modal" id="firebaseModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">☁️ ربط Firebase</div><button class="x" data-close>✕</button></div>
+    <div class="banner">🔐 إعدادات Firebase مش سرّية بطبيعتها، لكن الأفضل ما تبعتهاش في الشات. الصقها هنا وهي محفوظة على جهازك فقط.</div>
+    <div class="field">
+      <label class="label">إعدادات المشروع (firebaseConfig)</label>
+      <textarea class="input" id="fbConfigInput" rows="9" placeholder='{
+  "apiKey": "...",
+  "authDomain": "xxx.firebaseapp.com",
+  "projectId": "xxx",
+  "storageBucket": "xxx.appspot.com",
+  "messagingSenderId": "...",
+  "appId": "..."
+}' style="font-family:monospace;direction:ltr;text-align:left;font-size:12px"></textarea>
+    </div>
+    <div class="banner" style="background:var(--soft);border-color:var(--border)">الخطوات في README: إنشاء مشروع → تفعيل Authentication (Google + Email) → إنشاء Firestore → نسخ firebaseConfig هنا.</div>
+    <button class="btn primary block" id="saveFbBtn">ربط وحفظ</button>
+    <button class="btn danger block" id="disconnectFbBtn" style="margin-top:8px">فصل الربط</button>
+  </div>
+</div>
+
+<!-- ===== نافذة الملف الشخصي ===== -->
+<div class="modal" id="profileModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">👤 الحساب</div><button class="x" data-close>✕</button></div>
+    <div class="field"><label class="label">الاسم الظاهر</label><input class="input" id="displayNameInput" placeholder="اسمك"></div>
+    <button class="btn primary block" id="saveNameBtn">حفظ</button>
+    <div id="profileAuthArea" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ===== نافذة ذكي ===== -->
+<div class="modal" id="smartModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">🔥 ذكي</div><button class="x" data-close>✕</button></div>
+    <div id="smartContent"></div>
+  </div>
+</div>
+
+<!-- ===== نافذة مشاركة ===== -->
+<div class="modal" id="shareModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">👥 مشاركة</div><button class="x" data-close>✕</button></div>
+    <div id="shareContent"></div>
+  </div>
+</div>
+
+<!-- ===== نافذة إضافة صديق ===== -->
+<div class="modal" id="friendModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">➕ إضافة صديق</div><button class="x" data-close>✕</button></div>
+    <div class="field"><label class="label">بريد الصديق الإلكتروني</label><input class="input" id="friendEmail" type="email" placeholder="friend@example.com"></div>
+    <button class="btn primary block" id="sendFriendBtn">إرسال طلب صداقة</button>
+  </div>
+</div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
