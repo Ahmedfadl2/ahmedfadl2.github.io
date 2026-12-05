@@ -1,8 +1,8 @@
 {
-  "versionName": "2.7.1",
-  "versionCode": 11,
-  "apkUrl": "https://github.com/Ahmedfadl2/ahmedfadl2.github.io/releases/download/v2.7.1/al-3adatal-zariya-v2.7.1.apk",
-  "publishedAt": "2026-12-05T14:31:00Z",
+  "versionName": "2.8.0",
+  "versionCode": 12,
+  "apkUrl": "https://github.com/Ahmedfadl2/ahmedfadl2.github.io/releases/download/v2.8.0/al-3adatal-zariya-v2.8.0.apk",
+  "publishedAt": "2026-12-05T16:15:00Z",
   "notes": [
     "إصلاح: الشخصية كانت مش بتظهر على الموبايل — دلوقتي بتظهر، ولو التحميل فشل لأي سبب بتظهر صورة ثابتة بدل شاشة فاضية",
     "إصلاح: زرار الرجوع في الموبايل بقى يقفل الشاشة المفتوحة، وميخرجش من التطبيق غير وانت في الشاشة الرئيسية",
@@ -10,6 +10,6 @@
     "الركن البدني والركن الديني زي ما هما من النسخة اللي فاتت",
     "المعدات لسه «قريبًا» في المتجر لحد ما مجموعة الحركة الجديدة تخلص"
   ],
-  "size": 6319533,
-  "sha256": "de548af05b100c5bb10465237138cac66ded3c999e7d43deb747fb5e13b5cda0"
+  "size": 11960289,
+  "sha256": "295db3389eece3b5b9a18ee2f086e230f5da48511a21614722bf9f4a06b82842"
 }

@@ -240,7 +240,7 @@ main{max-width:620px;margin:0 auto;padding:14px 14px 44px}
 
 /* ===== modals ===== */
 .modal{
-  position:fixed;inset:0;z-index:80;display:none;
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;display:none;
   background:rgba(15,23,42,.5);backdrop-filter:blur(3px);
   align-items:flex-end;justify-content:center;padding:0;
 }
@@ -296,7 +296,7 @@ main{max-width:620px;margin:0 auto;padding:14px 14px 44px}
 .toast.error{background:var(--danger)}
 /* auth */
 .auth-screen{
-  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;
   background:linear-gradient(135deg,var(--p1),var(--p2));overflow-y:auto;
 }
 .auth-screen.open{display:flex}
@@ -513,7 +513,7 @@ main{max-width:620px;margin:0 auto;padding:14px 14px 44px}
 .rw-title{font-size:13px;font-weight:800}
 .rw-sub{font-size:11px;color:var(--muted);line-height:1.6}
 .reward-card .btn[disabled]{opacity:.45}
-.confetti-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+.confetti-canvas{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999}
 
 /* ==========================================================
    v2.4.0 — المظهر الفخم: زمردي غامق + كروت زجاجية
@@ -559,7 +559,7 @@ body{letter-spacing:.1px}
 .ring{transform:rotate(-90deg)}
 .ring-bg{fill:none;stroke:rgba(52,211,153,.15);stroke-width:10}
 .ring-fg{fill:none;stroke:var(--p1);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
-.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-center{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ring-pct{font-size:26px;font-weight:900;letter-spacing:-1px}
 .ring-sub{font-size:10.5px;color:var(--muted)}
 .focus-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
@@ -641,7 +641,7 @@ body{letter-spacing:.1px}
 .seg-btn{font-family:inherit;font-size:12px;font-weight:800;color:var(--muted);background:none;border:0;border-radius:999px;padding:6px 14px}
 .seg-btn.on{background:linear-gradient(140deg,#34d399,#10b981);color:#04231a}
 
-.avatar-screen{position:fixed;inset:0;z-index:80;background:
+.avatar-screen{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;background:
   radial-gradient(900px 420px at 80% -10%,rgba(16,185,129,.22),transparent 60%),var(--bg);
   color:var(--text);overflow-y:auto;display:none;padding:14px 16px 40px;-webkit-overflow-scrolling:touch}
 .avatar-screen.open{display:block}
@@ -655,7 +655,7 @@ body{letter-spacing:.1px}
 
 .av-hero{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center;padding:16px;border-radius:24px}
 .av-figure{position:relative;display:grid;place-items:center}
-.av-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--p1) calc(var(--p,0)*1%),rgba(52,211,153,.12) 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0)}
+.av-ring{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:conic-gradient(var(--p1) calc(var(--p,0)*1%),rgba(52,211,153,.12) 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0)}
 .av-ring i{display:block}
 .av-char{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;color:#6ee7b7;
   background:radial-gradient(circle at 35% 25%,rgba(52,211,153,.28),rgba(11,27,23,.9));border:1px solid rgba(52,211,153,.3)}
@@ -724,7 +724,7 @@ body{letter-spacing:.1px}
 .av3d-canvas{display:block;width:100%;height:100%}
 .av-stage.av3d-on .av-fallback{display:none}
 .av-stage.av3d-off .av-hint{display:none}
-.av-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.av-fallback{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .av-fb-halo{position:absolute;bottom:44px;width:200px;height:38px;border-radius:50%;
   background:radial-gradient(ellipse at center,rgba(52,211,153,.3),rgba(52,211,153,0) 72%)}
 .av-fb-char{position:relative;width:152px;height:152px;border-radius:50%;display:grid;place-items:center;color:#6ee7b7;
@@ -771,7 +771,7 @@ body{letter-spacing:.1px}
 .pillar-foot{font-size:10px;color:var(--faint);margin-top:9px;text-align:center}
 
 /* ===== شخصية السبايت (صور أنمي) ===== */
-.spr-root{position:absolute;inset:0;display:block;pointer-events:none}
+.spr-root{position:absolute;top:0;right:0;bottom:0;left:0;display:block;pointer-events:none}
 .spr-body,.spr-gear{position:absolute;left:0;right:0;bottom:12px;height:306px;transition:opacity .3s ease}
 .spr-body img,.spr-gear img{position:absolute;left:50%;bottom:0;height:100%;width:auto;transform:translateX(-50%);
   transition:opacity .1s linear;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -790,7 +790,7 @@ body{letter-spacing:.1px}
 .av-stage .av-hint span{background:rgba(6,78,59,.55);border:1px solid rgba(110,231,183,.22);color:rgba(209,250,229,.8);
   font-size:10px;padding:3px 10px;border-radius:999px;backdrop-filter:blur(4px)}
 
-.spr-gcol{position:absolute;inset:0;transition:opacity .1s linear}
+.spr-gcol{position:absolute;top:0;right:0;bottom:0;left:0;transition:opacity .1s linear}
 .spr-gcol img{position:absolute;left:50%;bottom:0;height:100%;width:auto;transform:translateX(-50%);pointer-events:none}
 
 .slot.soon{opacity:.72}
@@ -802,3 +802,12 @@ body{letter-spacing:.1px}
 .shop-group.soon .shop-row{opacity:.85}
 .soon-chip{font-size:9px;font-weight:900;color:#04231a;background:linear-gradient(180deg,#fbbf24,#f59e0b);
   border-radius:999px;padding:2px 8px;margin-inline-start:6px}
+
+/* WebView < 84: no backdrop-filter. Solid surfaces so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-header{background:#0a1714}
+  .bottom-nav{background:#0a1714}
+  .modal{background:rgba(3,10,8,.92)}
+  .glass{background:#0b1b17}
+  .av-stage .av-hint span{background:#0a3d2f}
+}
