@@ -54,6 +54,22 @@
 </header>
 
 <main>
+  <!-- ===== بانر التحديث ===== -->
+  <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
+    <div class="ub-main">
+      <div class="ub-icon">⬆️</div>
+      <div class="ub-body">
+        <div class="ub-title" id="ubTitle">فيه تحديث جديد</div>
+        <div class="ub-sub" id="ubSub"></div>
+        <ul class="ub-notes" id="ubNotes" hidden></ul>
+      </div>
+    </div>
+    <div class="ub-actions">
+      <button class="btn primary sm" id="ubUpdateBtn">تحديث الآن</button>
+      <button class="btn ghost sm" id="ubLaterBtn">لاحقًا</button>
+    </div>
+  </div>
+
   <!-- ===== الرئيسية ===== -->
   <section class="tab active" id="tab-home">
     <div class="motiv-card" id="motivCard"></div>
@@ -344,7 +360,9 @@
           <div class="about-row"><span>الإصدار</span><b id="aboutVer2">—</b></div>
           <div class="about-row"><span>حقوق النشر</span><b class="ltr">© 2026 Ahmed Fadl</b></div>
           <div class="about-row"><span>تواصل</span><a href="https://github.com/Ahmedfadl2" target="_blank" rel="noopener">github.com/Ahmedfadl2</a></div>
+          <div class="about-row"><span>التحديثات</span><b id="aboutUpdateState">—</b></div>
         </div>
+        <button class="btn block sm" id="checkUpdateBtn">🔄 تحقق من وجود تحديث</button>
         <p class="about-text">تطبيق يساعدك تبني عادات صغيرة كل يوم: تنبيهات بمواعيدك، تحديات، نقاط وسلاسل، ومواقيت الصلاة. بياناتك محفوظة على جهازك، والمزامنة مع السحابة اختيارية.</p>
         <div class="about-credits">
           <div class="about-credit-title">شكر وتقدير</div>
@@ -510,11 +528,28 @@
   </div>
 </div>
 
+<div class="modal" id="updateGuideModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">📲 تثبيت التحديث</div><button class="x" data-close>✕</button></div>
+    <div class="guide-body">
+      <p class="guide-lead">فتحنا لك صفحة تنزيل النسخة الجديدة. لو المتصفح ما فتحش، اضغط الزر تحت.</p>
+      <ol class="guide-steps">
+        <li>نزّل ملف التطبيق (APK) من الصفحة اللي هتفتح.</li>
+        <li>لما يخلص التنزيل، افتح الإشعار اللي فوق أو الملف من مجلد التنزيلات.</li>
+        <li>لو ظهرت رسالة «التثبيت من مصادر غير معروفة»، اسمح للمتصفح إنه يثبّت.</li>
+        <li>اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي.</li>
+      </ol>
+      <button class="btn primary block" id="updateOpenAgainBtn">فتح صفحة التحديث</button>
+    </div>
+  </div>
+</div>
+
 <script src="./motivation.js" defer></script>
 <script src="./alarm.js" defer></script>
 <script src="./weekly.js" defer></script>
 <script src="./rest.js" defer></script>
 <script src="./social.js" defer></script>
+<script src="./update.js" defer></script>
 <script src="./app.js" defer></script>
 </body>
 </html>

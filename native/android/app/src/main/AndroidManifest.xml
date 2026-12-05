@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- عودة من تسجيل الدخول بحساب Google في المتصفح -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="habitsapp" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <!-- أعد جدولة كل التنبيهات بعد التحديث (الأندرويد بيمسح المنبّهات عند تحديث التطبيق) -->

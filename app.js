@@ -2200,7 +2200,7 @@ function init() {
   const hash = (location.hash || '').replace('#', '');
   switchTab(valid.includes(hash) ? hash : 'home');
   trackOpen();
-  registerSW();
+  if (typeof checkForUpdate === 'function') checkForUpdate(false);
   initFirebase().then(ok => {
     renderAll();
     if (!ok) { if (!currentAccount()) showAuthScreen(); return; }
@@ -2222,6 +2222,7 @@ function init() {
     if (!document.hidden) {
       checkDueReminders(); renderAll();
       if (typeof refreshCheers === 'function') refreshCheers();
+      if (typeof checkForUpdate === 'function') checkForUpdate(false);
       if (isNative()) nativeSync(false);
     }
   });

@@ -8,7 +8,7 @@ on:
       tag:
         description: 'tag to release'
         required: true
-        default: 'v2.1.0'
+        default: 'v2.2.0'
 
 permissions:
   contents: write
@@ -24,12 +24,14 @@ jobs:
         run: |
           set -e
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          FILE=$(ls releases/*.apk | head -1)
+          # بنرفع الـ APK اللي اسمه على اسم التاج بس، عشان ما نرفعش نسخة قديمة بالغلط
+          FILE=$(ls releases/*-"$TAG".apk 2>/dev/null | head -1)
+          if [ -z "$FILE" ]; then FILE=$(ls releases/*.apk | tail -1); fi
           echo "tag=$TAG file=$FILE"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
           else
             gh release create "$TAG" "$FILE" \
               --title "العادات الذرية $TAG" \
-              --notes "نسخة $TAG: منبّه بصوت عالي ونغمات تختارها، أذان للفجر، تقرير أسبوعي، تحديات مع الأصدقاء، يوم راحة، بطاقة مشاركة، صفحة عن التطبيق، وأيقونة جديدة."
+              --notes "نسخة $TAG من تطبيق العادات الذرية. تفاصيل التحديث موجودة في ملف version.json داخل الموقع."
           fi

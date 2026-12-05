@@ -1,7 +1,7 @@
 /* العادات الذرية — Service Worker */
-const CACHE = 'atomic-habits-v2-8';
+const CACHE = 'atomic-habits-v2-9';
 const SHELL = [
-  './', './index.html', './styles.css', './motivation.js', './alarm.js', './weekly.js', './rest.js', './social.js', './app.js', './manifest.json',
+  './', './index.html', './styles.css', './motivation.js', './alarm.js', './weekly.js', './rest.js', './social.js', './update.js', './app.js', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'
 ];
 
@@ -28,6 +28,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
+    // مانيفست النسخة لازم دايمًا من الشبكة، وإلا التطبيق مش هيشوف التحديث
+    if (url.pathname.endsWith('/version.json')) {
+      event.respondWith(fetch(req).catch(() => caches.match(req)));
+      return;
+    }
     const isDoc = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
     if (isDoc) {
       event.respondWith(

@@ -1,1 +1,1 @@
-{"name":"habits-native","version":"2.0.0","private":true,"dependencies":{"@capacitor/core":"^7.4.0","@capacitor/android":"^7.4.0","@capacitor/local-notifications":"^7.0.0"},"devDependencies":{"@capacitor/cli":"^7.4.0"}}
+{"name":"habits-native","version":"2.0.0","private":true,"dependencies":{"@capacitor/android":"^7.4.0","@capacitor/app":"^7.1.2","@capacitor/browser":"^7.0.5","@capacitor/core":"^7.4.0","@capacitor/local-notifications":"^7.0.0"},"devDependencies":{"@capacitor/cli":"^7.4.0"}}
