@@ -1,5 +1,5 @@
 /* العادات الذرية — Service Worker */
-const CACHE = 'atomic-habits-v2-2';
+const CACHE = 'atomic-habits-v2-3';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'
