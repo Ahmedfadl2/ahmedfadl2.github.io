@@ -1,8 +1,8 @@
 /* ==========================================================
    المنبّه: نغمات التنبيه + قنوات الإشعارات + معاينة الصوت
    ========================================================== */
-const APP_VERSION = '2.6.0';
-const APP_BUILD = 8;
+const APP_VERSION = '2.6.1';
+const APP_BUILD = 9;
 const APP_DEVELOPER = 'Ahmed Fadl';
 const APP_SITE = 'https://ahmedfadl2.github.io/';
 

@@ -116,7 +116,10 @@ function renderAvatar() {
   const tier = avatarTier(power);
   const nt = nextTier(power);
   const coins = (typeof smartState === 'function' ? smartState().coins : 0) || 0;
-  const lv = (typeof levelInfo === 'function') ? levelInfo() : { level: 1 };
+  const lv = (typeof levelInfo === 'function') ? levelInfo() : { level: 1, into: 0, need: 100 };
+  // الجسم بيتبني تدريجيًا: يبدأ رفيع ويوصل لأقصى عرض عند المستوى 12 تقريبًا
+  const lvProg = ((lv.level || 1) - 1) + (lv.into || 0) / (lv.need || 150);
+  const buildT = Math.max(0, Math.min(1, Math.pow(Math.min(lvProg, 18) / 12, 0.7)));
   const pct = nt ? Math.min(100, Math.round((power - tier.min) / Math.max(1, nt.min - tier.min) * 100)) : 100;
 
   const slots = SHOP_SLOTS.map(s => {
@@ -200,7 +203,9 @@ function renderAvatar() {
     const mounted = mountAvatar3D(stage, {
       gender: state.settings.gender,
       equipped: a.equipped,
-      charId: a.char
+      charId: a.char,
+      build: buildT,
+      level: lv.level || 1
     });
     if (!mounted) stage.classList.add('av3d-off');
   }
