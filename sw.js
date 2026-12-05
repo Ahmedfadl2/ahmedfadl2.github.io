@@ -1,4 +1,4 @@
-const CACHE = "atomic-habits-v2-21";
+const CACHE = "atomic-habits-v2-22";
 const SHELL = [
   "./",
   "./index.html",

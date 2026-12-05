@@ -1,5 +1,5 @@
-const APP_VERSION = "2.8.0";
-const APP_BUILD = 12;
+const APP_VERSION = "2.8.1";
+const APP_BUILD = 13;
 const APP_DEVELOPER = "Ahmed Fadl";
 const APP_SITE = "https://ahmedfadl2.github.io/";
 const ALARM_TONES = [

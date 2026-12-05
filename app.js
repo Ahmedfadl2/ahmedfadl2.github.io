@@ -1030,6 +1030,46 @@ function isNative() {
 function LN() {
   return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
 }
+function AL() {
+  try {
+    return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AlarmScheduler || null;
+  } catch (e) {
+    return null;
+  }
+}
+function isAlarmChannel(ch) {
+  return typeof ch === "string" && ch.indexOf("habits_alarm_") === 0;
+}
+function nativeAlarmBattery(auto) {
+  const al = AL();
+  const row = $("#batteryRow");
+  if (!al) {
+    if (row) row.style.display = "none";
+    return Promise.resolve();
+  }
+  return __async(this, null, function* () {
+    let ok = true;
+    try {
+      ok = !!(yield al.isIgnoringBatteryOptimizations()).value;
+    } catch (e) {
+    }
+    if (row) row.style.display = ok ? "none" : "";
+    if (!ok && auto) {
+      let asked = null;
+      try {
+        asked = localStorage.getItem("habits_battery_asked");
+      } catch (e) {
+      }
+      if (!asked) {
+        try {
+          localStorage.setItem("habits_battery_asked", "1");
+        } catch (e) {
+        }
+        toast("خطوة أخيرة عشان المنبّه يرن في ميعاده: خلي التطبيق «غير مقيد» في إعدادات البطارية");
+      }
+    }
+  });
+}
 function refreshNativePerm() {
   return __async(this, null, function* () {
     const ln = LN();
@@ -1182,9 +1222,25 @@ function nativeSync(interactive) {
         }
       }
       const list = nativeOccurrences();
-      if (!list.length) return;
+      const al = AL();
+      const alarmList = al ? list.filter((o) => isAlarmChannel(o.channel)) : [];
+      const rest = al ? list.filter((o) => !isAlarmChannel(o.channel)) : list;
+      if (al) {
+        try {
+          yield al.cancelAll();
+        } catch (e) {
+        }
+        for (let i = 0; i < alarmList.length; i++) {
+          const o = alarmList[i];
+          try {
+            yield al.schedule({ id: 5e3 + i, when: o.when, title: o.title, body: o.body, channelId: o.channel });
+          } catch (e) {
+          }
+        }
+      }
+      if (!rest.length) return;
       yield ln.schedule({
-        notifications: list.map((o, i) => ({
+        notifications: rest.map((o, i) => ({
           id: 1e3 + i,
           title: o.title,
           body: o.body,
@@ -2299,6 +2355,16 @@ function bindEvents() {
     renderCommunity();
   }));
   $("#notifEnableBtn").addEventListener("click", enableNotifications);
+  const bb = $("#batteryBtn");
+  if (bb) bb.addEventListener("click", () => __async(this, null, function* () {
+    const al = AL();
+    if (!al) return;
+    try {
+      yield al.openBatterySettings();
+    } catch (e) {
+    }
+  }));
+  nativeAlarmBattery(true);
   $("#testNotifBtn").addEventListener("click", () => __async(this, null, function* () {
     const ok = yield enableNotifications();
     if (ok) notify("🔔 تجربة إشعار", "لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓", "test-" + Date.now());
