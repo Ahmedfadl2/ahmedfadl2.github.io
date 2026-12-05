@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light" data-palette="green">
+<html lang="ar" dir="rtl" data-theme="dark" data-palette="emerald">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -73,6 +73,7 @@
 
   <!-- ===== الرئيسية ===== -->
   <section class="tab active" id="tab-home">
+    <div class="today-screen" id="todayScreen"></div>
     <div class="motiv-card" id="motivCard"></div>
     <div class="card coach-card" id="coachCard"></div>
 
@@ -148,6 +149,14 @@
         <div class="set-row">
           <div><div class="set-label">وقت التذكير</div><div class="set-desc">افتراضي 9:00 م</div></div>
           <input class="input" type="time" id="noAchTime" style="width:120px;padding:8px 10px">
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">تذكير «فاضل من يومك»</div><div class="set-desc">تنبيه بالعادتين الفاضلين قبل ما اليوم يخلص</div></div>
+          <div class="switch" id="remainNudgeSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">وقت تذكير الفاضل</div><div class="set-desc">افتراضي 5:00 م</div></div>
+          <input class="input" type="time" id="remainNudgeTime" style="width:120px;padding:8px 10px">
         </div>
         <div class="set-row">
           <div><div class="set-label">صوت المنبّه</div><div class="set-desc">التنبيه يرن بصوت عالي زي المنبّه (في تطبيق الأندرويد)</div></div>
@@ -241,6 +250,10 @@
     <div class="section">
       <div class="section-head"><span>📊 تقرير الأسبوع</span><span class="hint">آخر 7 أيام</span></div>
       <div id="weeklyReport"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🗓️ خريطة السنة</span><span class="hint">آخر 365 يوم</span></div>
+      <div class="card"><div id="heatmapBox"></div></div>
     </div>
     <div class="section">
       <div class="section-head"><span>🎁 مكافآتي</span><span class="hint">عملات وهدايا</span></div>
@@ -575,6 +588,7 @@
 <script src="./weekly.js" defer></script>
 <script src="./rest.js" defer></script>
 <script src="./social.js" defer></script>
+<script src="./today.js" defer></script>
 <script src="./smart.js" defer></script>
 <script src="./widget.js" defer></script>
 <script src="./update.js" defer></script>

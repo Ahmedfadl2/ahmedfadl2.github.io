@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05100d">
+<title>العادات الذرية — تحميل التطبيق</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05100d; --card:#0b1b17; --card2:#0e231d; --text:#eafaf3; --soft:#b9d9cd;
+    --muted:#7f9d92; --p1:#34d399; --p2:#10b981; --gold1:#fbbf24; --gold2:#f59e0b;
+    --line:rgba(52,211,153,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;font-family:'Cairo',system-ui,sans-serif;background:
+      radial-gradient(1100px 520px at 80% -12%, rgba(16,185,129,.22), transparent 60%),
+      radial-gradient(760px 420px at 10% 8%, rgba(52,211,153,.10), transparent 60%),
+      var(--bg);
+    color:var(--text);line-height:1.7;min-height:100vh;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(150deg,#34d399,#059669);display:grid;place-items:center;font-size:26px;box-shadow:0 12px 30px rgba(16,185,129,.35)}
+  .brand{font-size:19px;font-weight:900;letter-spacing:-.2px}
+  .brand small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .hero{background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(52,211,153,.07)),var(--card);
+    border:1px solid var(--line);border-radius:26px;padding:26px 22px;box-shadow:0 22px 50px rgba(0,0,0,.45)}
+  .vchip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--p1);
+    background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:5px 11px;margin-bottom:14px}
+  h1{font-size:26px;line-height:1.45;margin:0 0 8px;letter-spacing:-.4px}
+  .sub{color:var(--soft);font-size:14px;margin:0 0 20px}
+  .dl{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px 20px;border-radius:20px;
+    background:linear-gradient(140deg,#34d399,#10b981);color:#04231a;font-weight:900;font-size:17px;text-decoration:none;
+    box-shadow:0 16px 36px rgba(16,185,129,.36);transition:transform .15s ease}
+  .dl:active{transform:scale(.985)}
+  .dl svg{flex:0 0 auto}
+  .meta{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:11.5px;color:var(--muted)}
+  .meta b{color:var(--soft);font-weight:700}
+  .sec{margin-top:30px}
+  .sec h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px;color:var(--text)}
+  .sec h2 span{font-size:12px;color:var(--muted);font-weight:600}
+  ul.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+  ul.notes li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13.5px;color:var(--soft);
+    display:flex;gap:10px;align-items:flex-start}
+  ul.notes li i{flex:0 0 auto;width:20px;height:20px;border-radius:7px;background:rgba(52,211,153,.16);color:var(--p1);
+    display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;margin-top:2px}
+  ol.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  ol.steps li{counter-increment:s;position:relative;padding:14px 16px 14px 16px;padding-inline-start:52px;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;font-size:13.5px;color:var(--soft)}
+  ol.steps li::before{content:counter(s);position:absolute;inset-inline-start:14px;top:13px;width:26px;height:26px;border-radius:9px;
+    background:linear-gradient(150deg,rgba(52,211,153,.35),rgba(16,185,129,.18));border:1px solid rgba(52,211,153,.4);
+    color:var(--text);display:grid;place-items:center;font-weight:900;font-size:12.5px}
+  ol.steps b{color:var(--text);font-weight:800}
+  .tip{margin-top:14px;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.28);border-radius:16px;
+    padding:13px 15px;font-size:12.5px;color:#fde68a;display:flex;gap:10px;align-items:flex-start}
+  .foot{margin-top:34px;text-align:center;font-size:11.5px;color:var(--muted)}
+  .foot a{color:var(--p1);text-decoration:none;font-weight:700}
+  .sha{font-family:ui-monospace,monospace;font-size:10px;color:#5b7a70;word-break:break-all;direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">🌿</div>
+    <div class="brand">العادات الذرية<small>عادات صغيرة، فرق كبير</small></div>
+  </div>
+
+  <section class="hero">
+    <div class="vchip" id="vchip">آخر إصدار</div>
+    <h1>نزّل التطبيق على الأندرويد</h1>
+    <p class="sub">تطبيق واحد لعاداتك اليومية: تنبيهات في وقتك، سلسلة أيام، مكافآت، وخريطة سنة كاملة.</p>
+    <a class="dl" id="dlBtn" href="#" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+      تحميل APK
+    </a>
+    <div class="meta">
+      <span>الإصدار <b id="mVer">—</b></span>
+      <span>الحجم <b id="mSize">—</b></span>
+      <span>نُشر <b id="mDate">—</b></span>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>جديد في آخر إصدار <span id="notesCount"></span></h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <section class="sec">
+    <h2>خطوات التثبيت</h2>
+    <ol class="steps">
+      <li><b>اضغط «تحميل APK»</b> واستنى التحميل يخلص.</li>
+      <li>افتح الملف من شريط التحميلات. لو ظهر تحذير، اختار <b>«تثبيت على أي حال»</b> أو <b>«السماح من هذا المصدر»</b> من إعدادات المتصفح.</li>
+      <li>أول ما تفتح التطبيق، فعّل <b>الإشعارات</b> من الإعدادات عشان التنبيهات تشتغل صح.</li>
+      <li>بعد كده أي تحديث جديد بينزّل ويتثبت <b>من جوّه التطبيق نفسه</b> بضغطة، من غير متصفح.</li>
+    </ol>
+    <div class="tip">
+      <span>💡</span>
+      <span>التطبيق بيقرا آخر إصدار من ملف <code>version.json</code>، فالصفحة دي وزر التحميل دايمًا بيشاوروا على أحدث نسخة من غير أي تعديل يدوي.</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div class="sha" id="sha"></div>
+    <p>محتاج تفتح التطبيق من المتصفح؟ <a href="./index.html">افتح النسخة السريعة</a></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const fmtDate = iso => {
+    try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); }
+    catch (e) { return ''; }
+  };
+  const fmtSize = b => b ? (Math.round(b / 1024 / 102.4) / 10) + ' ميجا' : '—';
+  fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.json())
+    .then(v => {
+      const name = v.versionName || '';
+      $('vchip').textContent = 'الإصدار ' + name;
+      $('mVer').textContent = name + (v.versionCode ? ' (' + v.versionCode + ')' : '');
+      $('mSize').textContent = fmtSize(v.size);
+      $('mDate').textContent = v.publishedAt ? fmtDate(v.publishedAt) : '—';
+      const btn = $('dlBtn');
+      btn.href = v.apkUrl || '#';
+      btn.setAttribute('download', '');
+      if (!v.apkUrl) { btn.textContent = 'الرابط مش جاهز، جرّب بعد شوية'; }
+      const notes = v.notes || [];
+      $('notesCount').textContent = notes.length ? '(' + notes.length + ')' : '';
+      $('notes').innerHTML = notes.map((n, i) => '<li><i>' + (i + 1) + '</i><span>' + n + '</span></li>').join('');
+      if (v.sha256) $('sha').textContent = 'SHA-256: ' + v.sha256;
+    })
+    .catch(() => { $('vchip').textContent = 'تعذر تحميل بيانات الإصدار'; });
+})();
+</script>
+</body>
+</html>

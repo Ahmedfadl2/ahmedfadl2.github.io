@@ -56,10 +56,25 @@ const BADGES = [
   { id: 'challenge_5', icon: '🎖️', name: 'محترف', desc: '5 تحديات', check: s => s.challenges.filter(c => challengeStatus(c).status === 'completed').length >= 5 },
   { id: 'fajr_7', icon: '🌅', name: 'فجر', desc: '7 أيام فجر', check: s => s.history.filter(h => h.categoryId === 'fajr').length >= 7 },
   { id: 'quran_10', icon: '📖', name: 'قارئ', desc: '10 قرآن', check: s => s.history.filter(h => h.categoryId === 'quran').length >= 10 },
-  { id: 'athlete', icon: '🏋️', name: 'رياضي', desc: '10 تمارين', check: s => s.history.filter(h => h.categoryId === 'exercise').length >= 10 }
+  { id: 'athlete', icon: '🏋️', name: 'رياضي', desc: '10 تمارين', check: s => s.history.filter(h => h.categoryId === 'exercise').length >= 10 },
+  { id: 'streak_100', icon: '💎', name: '100 يوم', desc: '100 يوم متواصلين', check: s => s.stats.longestStreak >= 100 },
+  { id: 'perfect_week', icon: '🌟', name: 'أسبوع كامل', desc: '7 أيام كلهم إنجاز', check: s => {
+      const set = new Set(s.history.map(h => h.date));
+      for (let i = 1; i <= 30; i++) {
+        let ok = 0;
+        for (let j = 0; j < 7; j++) {
+          const d = new Date(); d.setDate(d.getDate() - (i + j));
+          if (set.has(todayStr(d))) ok += 1;
+        }
+        if (ok === 7) return true;
+      }
+      return false;
+    } },
+  { id: 'first_month', icon: '📅', name: 'شهرك الأول', desc: '30 يوم فيه إنجاز', check: s => new Set(s.history.map(h => h.date)).size >= 30 }
 ];
 
 const PALETTES = [
+  { id: 'emerald', c1: '#34d399', c2: '#059669' },
   { id: 'green', c1: '#10b981', c2: '#059669' },
   { id: 'purple', c1: '#6366f1', c2: '#8b5cf6' },
   { id: 'blue', c1: '#0ea5e9', c2: '#06b6d4' },
@@ -185,6 +200,13 @@ function save() {
 }
 
 /* ---------- المظهر ---------- */
+function migratePremiumTheme() {
+  if (state.settings.themeVersion === 2) return;
+  state.settings.themeVersion = 2;
+  state.settings.theme = 'dark';
+  state.settings.palette = 'emerald';
+  save();
+}
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.settings.theme);
   document.documentElement.setAttribute('data-palette', state.settings.palette || 'green');
@@ -309,6 +331,7 @@ function toggleReminderDone(id) {
   const today = todayStr();
   const cat = catOf(r.categoryId);
   const key = `r_${id}_${today}`;
+  const prevPoints = state.stats.totalPoints || 0;
   if (r.done && r.done[today]) {
     delete r.done[today];
     removeHistory(key);
@@ -329,6 +352,8 @@ function toggleReminderDone(id) {
     const allDone = act > 1 && dn >= act;
     if (allDone && typeof coinsAdd === 'function') coinsAdd(COIN_PERFECT_DAY, 'يوم كامل 🎉');
     if (typeof celebrate === 'function') celebrate(allDone);
+    if (typeof checkLevelUp === 'function') checkLevelUp(prevPoints);
+    if (typeof missionCheck === 'function') missionCheck();
   }
   save(); renderAll();
 }
@@ -560,6 +585,11 @@ function renderRemindersTab() {
   }
   const nt = $('#noAchTime');
   if (nt) nt.value = state.settings.noAchievementReminder.time || '21:00';
+  if (typeof remainingNudgeSetting === 'function') {
+    const rn = remainingNudgeSetting();
+    const rs = $('#remainNudgeSwitch'); if (rs) rs.classList.toggle('on', !!rn.enabled);
+    const rt = $('#remainNudgeTime'); if (rt) rt.value = rn.time || '17:00';
+  }
 }
 
 function renderChallenges() {
@@ -757,6 +787,8 @@ function renderAll() {
   renderChallenges();
   renderStats();
   if (typeof renderWeeklyReport === 'function') renderWeeklyReport();
+  if (typeof renderToday === 'function') renderToday();
+  if (typeof renderHeatmap === 'function') renderHeatmap();
   if (typeof renderSmart === 'function') renderSmart();
   if (typeof widgetSync === 'function') widgetSync();
   renderSettings();
@@ -1022,6 +1054,9 @@ function nativeOccurrences() {
       out.push({ when: d.getTime(), title, body: bodyFor(r, cat, d), channel: chFor(r, cat) });
     }
   });
+  if (typeof remainingNudgeOccurrences === 'function') {
+    try { remainingNudgeOccurrences(HORIZON).forEach(o => out.push(o)); } catch (e) { /* ignore */ }
+  }
   const na = state.settings.noAchievementReminder;
   if (na && na.enabled) {
     const [h, m] = (na.time || '21:00').split(':').map(Number);
@@ -1239,6 +1274,19 @@ function checkDueReminders() {
       notify(`${cat.icon} ${r.title || cat.name}`, body, key);
     }
   });
+  if (typeof remainingNudgeSetting === 'function') {
+    const rn = remainingNudgeSetting();
+    if (rn && rn.enabled) {
+      const [rh, rm] = (rn.time || '17:00').split(':').map(Number);
+      const rnKey = `remain_${today}`;
+      const left = state.reminders.filter(r => r.enabled !== false && r.time && !(r.done && r.done[today])).length;
+      if (nowMin >= rh * 60 + rm && left > 0 && !state.fired[rnKey]) {
+        state.fired[rnKey] = Date.now();
+        const line = typeof leftWord === 'function' ? leftWord(left) : `فاضلك ${left} عادة`;
+        notify('⏳ فاضل من يومك', `${line} النهاردة — لسه فيه وقت تخلّصهم`, rnKey);
+      }
+    }
+  }
   const na = state.settings.noAchievementReminder;
   if (na && na.enabled) {
     const [h, m] = (na.time || '21:00').split(':').map(Number);
@@ -1600,7 +1648,7 @@ async function leaderboardRows() {
   if (!fb.ready || !fb.user) return null;
   if (lbTab === 'global') {
     const snap = await fb.db.collection('publicProfiles').orderBy('totalPoints', 'desc').limit(50).get();
-    return snap.docs.map(d => d.data());
+    return snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
   }
   const friends = await loadFriends();
   return friends.friends.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
@@ -1626,6 +1674,13 @@ function leaderboardHtml(rows) {
   }).join('');
 }
 
+function lbErrorText(e) {
+  const code = (e && (e.code || e.message)) || '';
+  if (/permission|insufficient/i.test(code)) return 'الترتيب العام محتاج صلاحية قراءة في قواعد Firebase';
+  if (/unavailable|network|offline|timeout/i.test(code)) return 'مفيش نت دلوقتي، جرّب تاني بعد شوية';
+  if (/index|failed-precondition/i.test(code)) return 'الترتيب محتاج فهرس في Firebase';
+  return 'تعذر تحميل الترتيب';
+}
 async function renderLeaderboardInto(selector) {
   const el = $(selector);
   if (!el) return;
@@ -1635,7 +1690,22 @@ async function renderLeaderboardInto(selector) {
     const rows = await leaderboardRows();
     el.innerHTML = leaderboardHtml(rows || []);
   } catch (e) {
-    el.innerHTML = `<div class="empty">تعذر تحميل الترتيب — تحقق من إعدادات Firebase</div>`;
+    // لو الترتيب العام مش مسموح، بنعرض ترتيب الأصدقاء بدل رسالة خطأ
+    let fell = null;
+    if (lbTab === 'global') {
+      try {
+        const friends = await loadFriends();
+        if (friends && friends.friends && friends.friends.length) {
+          fell = friends.friends.slice().sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+        }
+      } catch (e2) { /* ignore */ }
+    }
+    if (fell && fell.length) {
+      el.innerHTML = leaderboardHtml(fell) +
+        '<div class="lb-note">' + esc(lbErrorText(e)) + ' — وده ترتيب أصحابك</div>';
+      return;
+    }
+    el.innerHTML = `<div class="empty"><span class="big">🌐</span>${esc(lbErrorText(e))}</div>`;
   }
 }
 
@@ -1975,6 +2045,22 @@ function bindEvents() {
     state.settings.noAchievementReminder.time = e.target.value || '21:00';
     save();
   });
+  const rns = $('#remainNudgeSwitch');
+  if (rns) rns.addEventListener('click', () => {
+    if (typeof remainingNudgeSetting !== 'function') return;
+    const rn = remainingNudgeSetting();
+    rn.enabled = !rn.enabled;
+    save(); renderRemindersTab();
+    if (isNative() && rn.enabled) nativeSync(true);
+    toast(rn.enabled ? 'تذكير الفاضل اتفعّل' : 'تذكير الفاضل اتقفل', 'info');
+  });
+  const rnt = $('#remainNudgeTime');
+  if (rnt) rnt.addEventListener('change', e => {
+    if (typeof remainingNudgeSetting !== 'function') return;
+    remainingNudgeSetting().time = e.target.value || '17:00';
+    save();
+    if (isNative()) nativeSync(true);
+  });
   // يوم الراحة
   const rb = $('#restBtn');
   if (rb) rb.addEventListener('click', () => toggleRestDay());
@@ -2236,6 +2322,7 @@ function openFirebaseModal() {
    بدء التشغيل
    ========================================================== */
 function init() {
+  migratePremiumTheme();
   applyTheme();
   bindEvents();
   migrateLegacyOnce();
