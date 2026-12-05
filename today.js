@@ -266,7 +266,7 @@ function renderToday() {
         <div class="focus-left">${left ? leftWord(left) + ' النهاردة' : 'يومك كامل'}</div>
         <div class="stat-row">
           <span class="stat-pill">${icon('fire', 15)} ${state.stats.currentStreak || 0} يوم</span>
-          <span class="stat-pill">${icon('xp', 15)} ${lv.xp} XP</span>
+          <span class="stat-pill">${icon('xp', 15)} <span class="num">${lv.xp}</span> نقطة</span>
         </div>
         <button class="coins-cta" id="todayRewardsBtn">${icon('coin', 16)} <b>${coins}</b> عملة <span>مكافآتي ›</span></button>
       </div>
@@ -281,13 +281,13 @@ function renderToday() {
       <div class="mission-foot">${claimed ? 'خلصتها ✓ استلمت المكافأة' : (mp.cur + ' من ' + mp.need)}</div>
     </div>
 
-    ${leftChips ? `<div class="left-strip"><div class="strip-title">فاضل النهاردة</div><div class="chips">${leftChips}</div></div>` : ''}
-
     <div class="xp-strip glass">
-      <div class="xp-top"><span>المستوى ${lv.level}</span><span>${lv.into} / ${lv.need} XP</span></div>
+      <div class="xp-top"><span>المستوى ${lv.level}</span><span><b class="num">${lv.into}</b> من <b class="num">${lv.need}</b> نقطة</span></div>
       <div class="xp-bar"><i style="width:${lv.pct}%"></i></div>
-      <div class="xp-hint">كل عادة تخلصها بتقرّبك للمستوى اللي بعده</div>
-    </div>`;
+      <div class="xp-hint">باقي <b class="num">${lv.need - lv.into}</b> نقطة وتطلع للمستوى <b class="num">${lv.level + 1}</b></div>
+    </div>
+
+    ${leftChips ? `<div class="left-strip"><div class="strip-title">فاضل النهاردة</div><div class="chips">${leftChips}</div></div>` : ''}`;
 
   box.querySelectorAll('[data-today-check]').forEach(b => b.addEventListener('click', () => {
     toggleReminderDone(b.dataset.todayCheck);

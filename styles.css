@@ -541,9 +541,10 @@ body{letter-spacing:.1px}
 .card{border-radius:22px;border:1px solid var(--border);box-shadow:var(--shadow)}
 .app-header{backdrop-filter:blur(16px)}
 .ico-svg{vertical-align:-3px;flex:0 0 auto}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
 
 /* شاشة النهاردة */
-.today-screen{padding:14px 16px 108px;display:flex;flex-direction:column;gap:12px}
+.today-screen{padding:14px 16px 150px;display:flex;flex-direction:column;gap:12px}
 .today-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .today-hi{font-size:19px;font-weight:800;letter-spacing:-.2px}
 .today-date{font-size:11.5px;color:var(--muted);margin-top:2px}
