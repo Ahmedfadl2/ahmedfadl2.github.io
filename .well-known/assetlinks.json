@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.ahmedfadl2.habits",
+      "sha256_cert_fingerprints": [
+        "41:AC:20:0B:E6:0B:67:51:EC:36:5E:11:3C:B4:01:8B:DC:C7:42:00:7C:0C:14:8B:C5:3B:09:28:DE:48:D7:C3"
+      ]
+    }
+  }
+]
