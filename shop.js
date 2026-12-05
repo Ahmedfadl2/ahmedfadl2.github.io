@@ -104,6 +104,7 @@ function closeAvatar() {
   const el = document.getElementById('avatarScreen');
   if (el) el.classList.remove('open');
   document.body.style.overflow = '';
+  if (typeof unmountAvatar3D === 'function') unmountAvatar3D();
 }
 
 function renderAvatar() {
@@ -115,6 +116,7 @@ function renderAvatar() {
   const tier = avatarTier(power);
   const nt = nextTier(power);
   const coins = (typeof smartState === 'function' ? smartState().coins : 0) || 0;
+  const lv = (typeof levelInfo === 'function') ? levelInfo() : { level: 1 };
   const pct = nt ? Math.min(100, Math.round((power - tier.min) / Math.max(1, nt.min - tier.min) * 100)) : 100;
 
   const slots = SHOP_SLOTS.map(s => {
@@ -164,15 +166,20 @@ function renderAvatar() {
     </div>
 
     <div class="av-hero glass">
-      <div class="av-figure">
-        <div class="av-ring"><i style="--p:${pct}"></i></div>
-        <div class="av-char">${shopIcon(ch.icon, 54)}</div>
-        <div class="av-tier">${tier.name}</div>
+      <div class="av-topline">
+        <span class="av-lv">مستوى <b class="num">${lv.level}</b></span>
+        <span class="av-tier-chip">${tier.name}</span>
+        <span class="av-pw"><b class="num">${power}</b> قوة</span>
       </div>
-      <div class="av-power">
-        <div class="av-power-num">${power}</div>
-        <div class="av-power-label">نقطة قوة</div>
-        <div class="av-bar"><i style="width:${pct}%"></i></div>
+      <div class="av-stage" id="avStage">
+        <div class="av-fallback">
+          <div class="av-fb-halo"></div>
+          <div class="av-fb-char">${shopIcon(ch.icon, 88)}</div>
+          <div class="av-fb-tier">${tier.name}</div>
+        </div>
+        <div class="av-hint">اسحب لتدوير الشخصية</div>
+      </div>
+      <div class="av-barp"><div class="av-bar"><i style="width:${pct}%"></i></div>
         <div class="av-next">${nt ? `باقي ${nt.min - power} قوة وتوصل «${nt.name}»` : 'وصلت أعلى رتبة 🏆'}</div>
       </div>
     </div>
@@ -188,6 +195,15 @@ function renderAvatar() {
   el.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => buyItem(b.dataset.buy)));
   el.querySelectorAll('[data-equip]').forEach(b => b.addEventListener('click', () => equipItem(b.dataset.equip)));
   el.querySelectorAll('[data-char]').forEach(b => b.addEventListener('click', () => pickChar(b.dataset.char)));
+  const stage = document.getElementById('avStage');
+  if (stage && typeof mountAvatar3D === 'function') {
+    const mounted = mountAvatar3D(stage, {
+      gender: state.settings.gender,
+      equipped: a.equipped,
+      charId: a.char
+    });
+    if (!mounted) stage.classList.add('av3d-off');
+  }
   el.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
     const g = el.querySelector('.shop-group');
     if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' });
