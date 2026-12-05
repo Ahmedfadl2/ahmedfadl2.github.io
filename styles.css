@@ -490,3 +490,27 @@ main{max-width:620px;margin:0 auto;padding:14px 14px 44px}
 .guide-lead{font-size:12.5px;color:var(--text-soft);line-height:1.75;margin-bottom:8px}
 .guide-steps{margin:0 0 12px;padding-inline-start:18px;font-size:12.5px;line-height:1.95;color:var(--text-soft)}
 .guide-steps li{list-style:decimal}
+
+/* ===== المدرب الذكي ===== */
+.coach-card{margin:12px 16px 0;padding:14px}
+.coach-card.fade{opacity:.4;transition:opacity .15s ease}
+.coach-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.coach-title{font-size:13px;font-weight:800;color:var(--text)}
+.coach-ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--p2);background:color-mix(in srgb,var(--p1) 16%,var(--card));border:2px solid color-mix(in srgb,var(--p1) 42%,var(--border))}
+[data-theme="dark"] .coach-ring{color:var(--p1)}
+.coach-lines{list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.coach-lines li{font-size:12.5px;line-height:1.7;color:var(--text-soft);padding-inline-start:14px;position:relative}
+.coach-lines li::before{content:'•';position:absolute;inset-inline-start:0;color:var(--p1);font-weight:800}
+.coach-foot{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ===== عملات ومكافآت ===== */
+.coins-pill{background:color-mix(in srgb,var(--gold) 16%,var(--card));border-color:color-mix(in srgb,var(--gold) 40%,var(--border))}
+.reward-balance{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.reward-balance b{color:var(--text)}
+.reward-card{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:9px;background:var(--card)}
+.rw-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:var(--soft);flex:0 0 auto}
+.rw-main{flex:1;min-width:0}
+.rw-title{font-size:13px;font-weight:800}
+.rw-sub{font-size:11px;color:var(--muted);line-height:1.6}
+.reward-card .btn[disabled]{opacity:.45}
+.confetti-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}

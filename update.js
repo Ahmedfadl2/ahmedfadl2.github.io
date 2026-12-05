@@ -132,10 +132,63 @@ async function openUpdateUrl(url) {
   try { window.open(url, '_blank', 'noopener'); return true; } catch (e) { return false; }
 }
 
-function showInstallGuide(opened) {
+function updateInstaller() {
+  try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ApkInstaller) || null; } catch (e) { return null; }
+}
+async function installUpdateInApp(url) {
+  const P = updateInstaller();
+  if (!P || !P.installUpdate) return { ok: false, reason: 'no_plugin' };
+  try {
+    let can = null;
+    if (P.canInstall) { try { can = await P.canInstall(); } catch (e) { can = null; } }
+    if (can && can.allowed === false) return { ok: false, reason: 'permission' };
+    const r = await P.installUpdate({ url: url });
+    if (r && r.ok) return { ok: true };
+    return { ok: false, reason: (r && r.error) || 'failed' };
+  } catch (e) {
+    return { ok: false, reason: 'permission' };
+  }
+}
+const GUIDE_STEPS = {
+  inapp: [
+    'التنزيل شغال دلوقتي جوّه التطبيق، استنى ثانية.',
+    'لما يخلص، أندرويد هيفتح مربع التثبيت على طول.',
+    'اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي.'
+  ],
+  permission: [
+    'أندرويد مش سامح للتطبيق إنه يثبّت نسخة جديدة لوحده.',
+    'اضغط الزر تحت واسمح «التثبيت من هذا المصدر».',
+    'ارجع للتطبيق واضغط «تحديث الآن» تاني، وهيكمّل لوحده.'
+  ],
+  browser: [
+    'نزّل ملف التطبيق (APK) من الصفحة اللي هتفتح.',
+    'لما يخلص التنزيل، افتح الإشعار اللي فوق أو الملف من مجلد التنزيلات.',
+    'لو ظهرت رسالة «التثبيت من مصادر غير معروفة»، اسمح للمتصفح إنه يثبّت.',
+    'اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي.'
+  ]
+};
+function showInstallGuide(opened, mode) {
   const m = updateEl('updateGuideModal');
+  const kind = mode || 'browser';
+  const lead = updateEl('guideLead');
+  const steps = updateEl('guideSteps');
+  const allow = updateEl('allowInstallBtn');
+  const again = updateEl('updateOpenAgainBtn');
+  if (lead) {
+    lead.textContent = kind === 'inapp'
+      ? 'بننزّل النسخة الجديدة جوّه التطبيق، ومش محتاج تفتح المتصفح.'
+      : kind === 'permission'
+        ? 'محتاجين إذن مرة واحدة بس عشان نثبّت التحديث من جوّه التطبيق.'
+        : 'لو التنزيل الجوّاني مش متاح، هنكمّل من المتصفح.';
+  }
+  if (steps) steps.innerHTML = (GUIDE_STEPS[kind] || GUIDE_STEPS.browser).map(t => '<li>' + escHtml(t) + '</li>').join('');
+  if (allow) allow.classList.toggle('hidden', kind !== 'permission');
+  if (again) again.classList.toggle('hidden', kind === 'inapp');
   if (m && typeof openModal === 'function') openModal('updateGuideModal');
-  if (!opened) updateToast('مقدرتش أفتح المتصفح، جرّب تاني', 'error');
+  if (!opened && kind === 'browser') updateToast('مقدرتش أفتح المتصفح، جرّب تاني', 'error');
+}
+function escHtml(t) {
+  return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
 async function updateBannerAction() {
@@ -146,9 +199,25 @@ async function updateBannerAction() {
   if (!url) { updateToast('رابط التحديث مش متاح دلوقتي، جرّب بعد شوية', 'error'); return; }
   if (updateBusy) return;
   updateBusy = true;
-  const opened = await openUpdateUrl(url);
-  updateBusy = false;
-  showInstallGuide(opened);
+  try {
+    if (updateIsNative()) {
+      updateToast('بننزّل التحديث…', 'info');
+      const res = await installUpdateInApp(url);
+      if (res.ok) { updateBusy = false; showInstallGuide(true, 'inapp'); return; }
+      if (res.reason === 'permission' || res.reason === 'needs_permission') {
+        updateBusy = false;
+        showInstallGuide(false, 'permission');
+        return;
+      }
+    }
+    const opened = await openUpdateUrl(url);
+    updateBusy = false;
+    showInstallGuide(opened, 'browser');
+  } catch (e) {
+    updateBusy = false;
+    const opened = await openUpdateUrl(url);
+    showInstallGuide(opened, 'browser');
+  }
 }
 
 /* ==========================================================
@@ -256,6 +325,12 @@ function bindUpdateUi() {
     const url = (updateLatest && updateLatest.apkUrl) || '';
     if (!url) { updateToast('رابط التحديث مش متاح دلوقتي', 'error'); return; }
     await openUpdateUrl(url);
+  });
+  const allow = updateEl('allowInstallBtn');
+  if (allow) allow.addEventListener('click', async () => {
+    const P = updateInstaller();
+    if (!P || !P.openSettings) { updateToast('افتح إعدادات التطبيق واسمح بالتثبيت', 'error'); return; }
+    try { await P.openSettings(); } catch (e) { updateToast('مقدرتش أفتح الإعدادات', 'error'); }
   });
   const manual = updateEl('checkUpdateBtn');
   if (manual) manual.addEventListener('click', checkForUpdateManual);

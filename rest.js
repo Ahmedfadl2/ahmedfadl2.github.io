@@ -8,7 +8,14 @@ function restUsedThisMonth() {
   const ym = todayStr().slice(0, 7);
   return Object.keys(restDays()).filter(d => d.slice(0, 7) === ym).length;
 }
-function restLeft() { return Math.max(0, REST_LIMIT_PER_MONTH - restUsedThisMonth()); }
+function extraRest() { return (state.smart && state.smart.extraRest) || 0; }
+function extraRestCredit(n) {
+  const s = state.smart = state.smart || {};
+  s.extraRest = Math.max(0, (s.extraRest || 0) + (n || 1));
+  save();
+  return s.extraRest;
+}
+function restLeft() { return Math.max(0, REST_LIMIT_PER_MONTH + extraRest() - restUsedThisMonth()); }
 function isRestDay(ds) { return !!restDays()[ds || todayStr()]; }
 
 function toggleRestDay(ds) {

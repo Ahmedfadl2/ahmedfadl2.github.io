@@ -313,6 +313,7 @@ function toggleReminderDone(id) {
     delete r.done[today];
     removeHistory(key);
     if (cat.prayer) setPrayerDone(r.categoryId, false, true);
+    if (typeof coinsAdd === 'function') coinsAdd(-COIN_PER_DONE, '');
     toast('تم إلغاء الإنجاز', 'info');
   } else {
     r.done = r.done || {};
@@ -321,6 +322,13 @@ function toggleReminderDone(id) {
     if (cat.prayer) setPrayerDone(r.categoryId, true, true);
     toast(`${plus(cat.points)} نقطة ${cat.icon}`, 'success');
     if (typeof motivAfterDone === 'function') motivAfterDone(cat, r.title);
+    if (typeof recordDoneTime === 'function') recordDoneTime(r);
+    if (typeof coinsAdd === 'function') coinsAdd(COIN_PER_DONE, '');
+    const act = state.reminders.filter(x => x.enabled !== false).length;
+    const dn = state.reminders.filter(x => x.enabled !== false && x.done && x.done[today]).length;
+    const allDone = act > 1 && dn >= act;
+    if (allDone && typeof coinsAdd === 'function') coinsAdd(COIN_PERFECT_DAY, 'يوم كامل 🎉');
+    if (typeof celebrate === 'function') celebrate(allDone);
   }
   save(); renderAll();
 }
@@ -517,6 +525,7 @@ function renderRemindersTab() {
             <div class="item-title">${esc(r.title || cat.name)}</div>
             <div class="item-sub"><span>${fmtTime12(r.time)}</span><span class="tag">${repeatTxt}</span></div>
           </div>
+          <button class="btn ico" data-edit="${r.id}" aria-label="تعديل">✏️</button>
           <div class="switch ${r.enabled === false ? '' : 'on'}" data-toggle="${r.id}" style="margin-inline-end:6px"><i></i></div>
           <button class="btn ico danger" data-del="${r.id}">🗑</button>
         </div>`;
@@ -748,6 +757,8 @@ function renderAll() {
   renderChallenges();
   renderStats();
   if (typeof renderWeeklyReport === 'function') renderWeeklyReport();
+  if (typeof renderSmart === 'function') renderSmart();
+  if (typeof widgetSync === 'function') widgetSync();
   renderSettings();
   renderCommunity();
   if (typeof APP_VERSION !== 'undefined') {
@@ -777,17 +788,30 @@ function openModal(id) { $('#' + id).classList.add('open'); }
 function closeModal(id) { $('#' + id).classList.remove('open'); }
 function closeAllModals() { $$('.modal').forEach(m => m.classList.remove('open')); }
 
-function openReminderModal(catId, time) {
-  selectedReminderCat = catId || 'fajr';
-  selectedDays = [];
-  $('#reminderTitle').value = '';
-  $('#reminderRepeat').value = 'daily';
-  $('#reminderTime').value = time || '07:00';
+let editingReminderId = null;
+function openReminderModal(catId, time, editId) {
+  const edit = editId ? state.reminders.find(x => x.id === editId) : null;
+  editingReminderId = edit ? edit.id : null;
+  selectedReminderCat = edit ? (edit.categoryId || 'fajr') : (catId || 'fajr');
+  selectedDays = edit && Array.isArray(edit.days) ? edit.days.slice() : [];
+  $('#reminderTitle').value = edit ? (edit.title || '') : '';
+  const rep = edit ? (edit.repeat || 'daily') : 'daily';
+  $('#reminderRepeat').value = rep;
+  $('#reminderTime').value = edit ? (edit.time || '07:00') : (time || '07:00');
   const rt = $('#reminderTone');
-  if (rt && typeof alarmToneSelectHtml === 'function') { rt.innerHTML = alarmToneSelectHtml(''); rt.value = ''; }
-  $('#daysField').classList.add('hidden');
-  $('#dateField').classList.add('hidden');
-  $('#reminderDate').value = todayStr();
+  if (rt && typeof alarmToneSelectHtml === 'function') {
+    const tone = edit && edit.tone ? edit.tone : '';
+    rt.innerHTML = alarmToneSelectHtml(tone);
+    rt.value = tone;
+  }
+  $('#daysField').classList.toggle('hidden', rep !== 'weekly');
+  $('#dateField').classList.toggle('hidden', rep !== 'once');
+  $('#reminderDate').value = edit && edit.date ? edit.date : todayStr();
+  const cn = $('#customCatName'); if (cn) cn.value = '';
+  const sheetTitle = document.querySelector('#reminderModal .sheet-title');
+  if (sheetTitle) sheetTitle.textContent = edit ? '✏️ تعديل التنبيه' : '⏰ تنبيه جديد';
+  const saveBtn = $('#saveReminderBtn');
+  if (saveBtn) saveBtn.textContent = edit ? 'حفظ التعديل' : 'حفظ';
   renderReminderCats();
   renderReminderDays();
   openModal('reminderModal');
@@ -818,21 +842,30 @@ function saveReminderFromModal() {
     }
     catId = cat.id;
   }
-  const r = {
-    id: uid(),
+  if (repeat === 'weekly' && !selectedDays.length) { toast('اختر يوم واحد على الأقل', 'error'); return; }
+  const fields = {
     title: $('#reminderTitle').value.trim() || catOf(catId).name,
     categoryId: catId,
     time, repeat,
     days: repeat === 'weekly' ? selectedDays.slice() : [],
     date: repeat === 'once' ? ($('#reminderDate').value || todayStr()) : null,
-    tone: ($('#reminderTone') && $('#reminderTone').value) || '',
-    enabled: true,
-    done: {},
-    createdAt: Date.now()
+    tone: ($('#reminderTone') && $('#reminderTone').value) || ''
   };
-  if (repeat === 'weekly' && !r.days.length) { toast('اختر يوم واحد على الأقل', 'error'); return; }
+  const existing = editingReminderId ? state.reminders.find(x => x.id === editingReminderId) : null;
+  if (existing) {
+    // تعديل في مكانه: نفس الـ id، والإنجازات والتفعيل بيفضلوا زي ما هما
+    Object.assign(existing, fields, { updatedAt: Date.now() });
+    editingReminderId = null;
+    save(); closeModal('reminderModal'); renderAll(); scheduleTriggers();
+    if (typeof nativeSync === 'function') setTimeout(() => nativeSync(false), 400);
+    if (typeof widgetSync === 'function') setTimeout(widgetSync, 600);
+    toast('تم تعديل التنبيه ✓', 'success');
+    return;
+  }
+  const r = Object.assign({ id: uid(), enabled: true, done: {}, createdAt: Date.now() }, fields);
   state.reminders.push(r);
   save(); closeModal('reminderModal'); renderAll(); scheduleTriggers();
+  if (typeof widgetSync === 'function') setTimeout(widgetSync, 600);
   toast('تم حفظ التنبيه ✓', 'success');
 }
 
@@ -1083,8 +1116,15 @@ function initNativeBridge() {
   try {
     const A = window.Capacitor.Plugins.App;
     if (A) {
-      A.addListener('appUrlOpen', ev => handleNativeAuthReturn(ev && ev.url));
-      A.getLaunchUrl().then(r => { if (r && r.url) handleNativeAuthReturn(r.url); }).catch(() => {});
+      A.addListener('appUrlOpen', ev => {
+        if (typeof handleWidgetCheck === 'function' && handleWidgetCheck(ev && ev.url)) return;
+        handleNativeAuthReturn(ev && ev.url);
+      });
+      A.getLaunchUrl().then(r => {
+        if (!r || !r.url) return;
+        if (typeof handleWidgetCheck === 'function' && handleWidgetCheck(r.url)) return;
+        handleNativeAuthReturn(r.url);
+      }).catch(() => {});
     }
   } catch (e) { /* ignore */ }
   if (!LN()) return;
@@ -1406,6 +1446,8 @@ async function initFirebase() {
         pullCloud().then(() => {
           updatePublicProfile(); renderAll();
           if (typeof refreshCheers === 'function') refreshCheers();
+      if (typeof widgetSync === 'function') widgetSync();
+      if (typeof refreshNudges === 'function') refreshNudges();
         });
       } else if (!currentAccount()) {
         showAuthScreen();
@@ -1873,6 +1915,8 @@ function bindEvents() {
 
   // كل التنبيهات
   $('#allReminders').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { openReminderModal(null, null, ed.dataset.edit); return; }
     const t = e.target.closest('[data-toggle]');
     if (t) { toggleReminderEnabled(t.dataset.toggle); return; }
     const d = e.target.closest('[data-del]');
@@ -2218,10 +2262,17 @@ function init() {
   setInterval(checkDueReminders, 30000);
   scheduleTriggers(false);
   initNativeBridge();
+  if (typeof autoApplyShield === 'function') autoApplyShield();
+  if (typeof learnReminderTimes === 'function') setTimeout(() => learnReminderTimes(false), 1500);
+  if (typeof widgetSync === 'function') setTimeout(widgetSync, 900);
+  if (typeof refreshNudges === 'function') setTimeout(refreshNudges, 2500);
+  if (typeof renderNudgeBox === 'function') setTimeout(renderNudgeBox, 2700);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       checkDueReminders(); renderAll();
       if (typeof refreshCheers === 'function') refreshCheers();
+      if (typeof widgetSync === 'function') widgetSync();
+      if (typeof refreshNudges === 'function') refreshNudges();
       if (typeof checkForUpdate === 'function') checkForUpdate(false);
       if (isNative()) nativeSync(false);
     }

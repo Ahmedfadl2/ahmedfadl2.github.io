@@ -49,6 +49,7 @@
   <div class="hdr-actions">
     <button class="icon-btn" id="themeToggle" aria-label="الوضع الليلي">🌙</button>
     <div class="points-pill" id="pointsPill">⭐ <span id="pointsVal">0</span></div>
+    <div class="points-pill coins-pill" id="coinsPill" title="عملاتك">🪙 <span id="coinsVal">0</span></div>
     <button class="avatar" id="avatarBtn" aria-label="الحساب">A</button>
   </div>
 </header>
@@ -73,6 +74,7 @@
   <!-- ===== الرئيسية ===== -->
   <section class="tab active" id="tab-home">
     <div class="motiv-card" id="motivCard"></div>
+    <div class="card coach-card" id="coachCard"></div>
 
     <div class="hero">
       <div class="hero-top">
@@ -214,6 +216,10 @@
       </div>
     </div>
     <div class="section">
+      <div class="section-head"><span>💪 شجّع أصحابك</span><span class="hint">تشجيع بضغطة</span></div>
+      <div class="list" id="nudgeBox"></div>
+    </div>
+    <div class="section">
       <div class="section-head"><span>🤝 تحديات مع الأصدقاء</span></div>
       <div class="list" id="friendChallengesBox"></div>
     </div>
@@ -235,6 +241,10 @@
     <div class="section">
       <div class="section-head"><span>📊 تقرير الأسبوع</span><span class="hint">آخر 7 أيام</span></div>
       <div id="weeklyReport"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🎁 مكافآتي</span><span class="hint">عملات وهدايا</span></div>
+      <div id="rewardsBody"></div>
     </div>
     <div class="section">
       <div class="section-head"><span>⭐ الشارات</span><span class="hint" id="badgesHint">0/12</span></div>
@@ -342,6 +352,19 @@
         <div class="set-row">
           <div><div class="set-label" style="color:var(--danger)">تصفير كل البيانات</div><div class="set-desc">لا يمكن الرجوع بعدها</div></div>
           <button class="btn sm danger" id="resetBtn">تصفير</button>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><span>🧠 ذكاء التطبيق</span></div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">مواعيد تتعلم منك</div><div class="set-desc">لو بتخلص العادة دايمًا في وقت تاني، التطبيق يظبط ميعاد التنبيه عليه</div></div>
+          <div class="switch on" id="smartTimesSwitch"><i></i></div>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">صوت الاحتفال</div><div class="set-desc">نغمة قصيرة وكونفيتي لما تخلص عادة أو يوم كامل</div></div>
+          <div class="switch on" id="celebrateSwitch"><i></i></div>
         </div>
       </div>
     </div>
@@ -532,15 +555,18 @@
   <div class="sheet">
     <div class="sheet-head"><div class="sheet-title">📲 تثبيت التحديث</div><button class="x" data-close>✕</button></div>
     <div class="guide-body">
-      <p class="guide-lead">فتحنا لك صفحة تنزيل النسخة الجديدة. لو المتصفح ما فتحش، اضغط الزر تحت.</p>
-      <ol class="guide-steps">
-        <li>نزّل ملف التطبيق (APK) من الصفحة اللي هتفتح.</li>
-        <li>لما يخلص التنزيل، افتح الإشعار اللي فوق أو الملف من مجلد التنزيلات.</li>
-        <li>لو ظهرت رسالة «التثبيت من مصادر غير معروفة»، اسمح للمتصفح إنه يثبّت.</li>
-        <li>اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي.</li>
-      </ol>
-      <button class="btn primary block" id="updateOpenAgainBtn">فتح صفحة التحديث</button>
+      <p class="guide-lead" id="guideLead">بننزّل النسخة الجديدة جوّه التطبيق.</p>
+      <ol class="guide-steps" id="guideSteps"></ol>
+      <button class="btn primary block hidden" id="allowInstallBtn">اسمح للتطبيق إنه يثبّت التحديث</button>
+      <button class="btn block" id="updateOpenAgainBtn">فتح رابط التحديث في المتصفح</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="rewardsModal">
+  <div class="sheet">
+    <div class="sheet-head"><div class="sheet-title">🎁 مكافآتي</div><button class="x" data-close>✕</button></div>
+    <div id="rewardsBodyModal"></div>
   </div>
 </div>
 
@@ -549,6 +575,8 @@
 <script src="./weekly.js" defer></script>
 <script src="./rest.js" defer></script>
 <script src="./social.js" defer></script>
+<script src="./smart.js" defer></script>
+<script src="./widget.js" defer></script>
 <script src="./update.js" defer></script>
 <script src="./app.js" defer></script>
 </body>

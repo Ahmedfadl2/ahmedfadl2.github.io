@@ -6,7 +6,7 @@ app.js; the bridge in app.js only activates inside this shell.
 
 Build: Java 21, Android SDK 35, `npm install && npx cap sync android && cd android && ./gradlew assembleRelease`,
 then zipalign + apksigner (v1/v2/v3) with the project keystore (alias `habits`).
-Never commit the keystore. versionCode 4 / versionName 2.2.0.
+Never commit the keystore. versionCode 5 / versionName 2.3.0.
 
 ## v2.1.0 — أصوات المنبّه
 
@@ -30,3 +30,9 @@ Never commit the keystore. versionCode 4 / versionName 2.2.0.
 4. ابني الـ APK ووقّعه بنفس الـ keystore، وسمّيه `releases/al-3adatal-zariya-v<version>.apk`.
 5. اعمل commit وtag `v<version>` وادفع التاج، الـ workflow هيعمل الـ release ويرفع الـ APK اللي اسمه على اسم التاج.
 6. استنى لحد ما رابط الـ APK يشتغل فعلاً، وبعد كده حدّث `version.json` (`versionName`, `versionCode`, `apkUrl`, `notes`, `publishedAt`) وادفع على main. ده اللي بيخلّي البانر يظهر عند الناس.
+
+## v2.3.0 — ودجت + تثبيت التحديث من جوّه التطبيق
+
+- **ودجت الشاشة الرئيسية** (`HabitWidgetProvider.java`, `res/layout/widget_habits.xml`, `res/xml/widget_info.xml`): بتعرض أول 4 عادات لليوم، والضغط على أي عادة بيفتح التطبيق على `habitsapp://check?id=<reminderId>` والويب بيعلّمها. البيانات بتيجي من `HabitWidgetPlugin.update` (JSON في SharedPreferences + تحديث الودجت). الـ intent filters للـ `habitsapp://check` و`habitsapp://open` في `AndroidManifest.xml`.
+- **تثبيت التحديث من جوّه التطبيق** (`ApkInstallerPlugin.java`): `canInstall` / `openSettings` / `installUpdate`. بينزّل الـ APK في cacheDir ويبعته لمثبّت أندرويد عن طريق FileProvider، من غير متصفح. محتاج إذن `REQUEST_INSTALL_PACKAGES` وسماح المستخدم «التثبيت من هذا المصدر» (بنفتحه من `ACTION_MANAGE_UNKNOWN_APP_SOURCES`). لو البلجن مش موجود أو الإذن مرفوض، الويب بيرجع لتنزيل المتصفح.
+- الودجت مش محتاجة صلاحية زيادة، ومش بتعمل أي حاجة لوحدها: كل ضغطة بتفتح التطبيق.
