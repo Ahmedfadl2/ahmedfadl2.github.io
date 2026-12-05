@@ -28,7 +28,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra(EXTRA_TITLE);
         String body = intent.getStringExtra(EXTRA_BODY);
         String channelId = intent.getStringExtra(EXTRA_CHANNEL);
-        if (channelId == null || channelId.isEmpty()) channelId = "habits";
+        if (channelId == null || channelId.isEmpty()) channelId = "habits_v2";
         if (title == null) title = "";
         if (body == null) body = "";
         AlarmStore.remove(ctx, id);

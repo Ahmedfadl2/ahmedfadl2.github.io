@@ -611,6 +611,10 @@ function renderRemindersTab() {
     const rt = $("#remainNudgeTime");
     if (rt) rt.value = rn.time || "17:00";
   }
+  try {
+    nativeAlarmDiag();
+  } catch (e) {
+  }
 }
 function renderChallenges() {
   const box = $("#challengeList");
@@ -1030,15 +1034,97 @@ function isNative() {
 function LN() {
   return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
 }
+let __alarmPlugin = null;
+let __alarmReady = null;
+let nativeLegacyChannelsCleared = false;
 function AL() {
   try {
-    return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AlarmScheduler || null;
+    const C = window.Capacitor;
+    if (!C) return null;
+    if (__alarmPlugin) return __alarmPlugin;
+    if (C.Plugins && C.Plugins.AlarmScheduler) {
+      __alarmPlugin = C.Plugins.AlarmScheduler;
+      return __alarmPlugin;
+    }
+    if (typeof C.registerPlugin === "function") {
+      __alarmPlugin = C.registerPlugin("AlarmScheduler");
+      return __alarmPlugin;
+    }
+    return null;
   } catch (e) {
     return null;
   }
 }
+function alarmReady() {
+  if (__alarmReady !== null) return Promise.resolve(__alarmReady);
+  return __async(this, null, function* () {
+    const al = AL();
+    if (!al) {
+      __alarmReady = false;
+      return false;
+    }
+    try {
+      yield al.getStatus();
+      __alarmReady = true;
+    } catch (e) {
+      __alarmReady = false;
+    }
+    return __alarmReady;
+  });
+}
 function isAlarmChannel(ch) {
   return typeof ch === "string" && ch.indexOf("habits_alarm_") === 0;
+}
+function generalChannelId() {
+  return typeof ALARM_CH_VER !== "undefined" ? "habits_" + ALARM_CH_VER : "habits";
+}
+function alarmLegacyChannelIds() {
+  const out = ["habits", "habits_quiet"];
+  if (typeof ALARM_TONES !== "undefined" && Array.isArray(ALARM_TONES)) {
+    ALARM_TONES.filter((t) => t.file).forEach((t) => out.push("habits_alarm_" + t.id));
+  }
+  return out;
+}
+function nativeAlarmDiag() {
+  return __async(this, null, function* () {
+    const box = $("#diagText");
+    if (!box) return;
+    const al = AL();
+    if (!al) {
+      box.textContent = "التشخيص متاح في نسخة الأندرويد بس";
+      return;
+    }
+    const parts = [];
+    try {
+      const st = yield al.getStatus({ channelId: alarmPreviewChannelId() });
+      let perm = "—";
+      try {
+        const p = yield LN().checkPermissions();
+        perm = p.display === "granted" ? "مسموح ✓" : p.display === "denied" ? "مرفوض ✗" : p.display;
+      } catch (e) {
+      }
+      parts.push("الإشعارات: " + perm);
+      parts.push("البطارية: " + (st.batteryExempt ? "غير مقيد ✓" : "مقيد ✗"));
+      parts.push("قناة المنبه: " + (st.channelImportance < 0 ? "مش موجودة" : st.channelImportance + (st.channelImportance >= 4 ? " ✓" : " ✗")));
+      parts.push("منبهات مجدولة: " + st.scheduledCount);
+      if (st.nextFire) {
+        parts.push("أقرب منبه: " + new Date(st.nextFire).toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
+      }
+      parts.push("دقة الجدولة: " + (st.exact ? "دقيقة ✓" : "غير دقيقة ✗"));
+    } catch (e) {
+      parts.push("مقدرتش أقرأ الحالة من النظام");
+    }
+    box.textContent = parts.join(" · ");
+  });
+}
+function alarmPreviewChannelId() {
+  if (typeof alarmChannelFor === "function") {
+    try {
+      return alarmChannelFor(null, null);
+    } catch (e) {
+    }
+  }
+  return "habits_alarm_v2";
 }
 function nativeAlarmBattery(auto) {
   const al = AL();
@@ -1131,7 +1217,7 @@ function nativeOccurrences() {
   const now = Date.now();
   const HORIZON = 21;
   const today = todayStr();
-  const chFor = (r, cat) => typeof alarmChannelFor === "function" ? alarmChannelFor(r, cat) : "habits";
+  const chFor = (r, cat) => typeof alarmChannelFor === "function" ? alarmChannelFor(r, cat) : generalChannelId();
   const bodyFor = (r, cat, d) => {
     const fresh = todayStr(d) === today;
     if (typeof motivReminderBody === "function") {
@@ -1185,12 +1271,12 @@ function nativeOccurrences() {
         } catch (e) {
         }
       }
-      out.push({ when: d.getTime(), title: "🌱 لسه مفيش إنجاز النهاردة", body, channel: "habits" });
+      out.push({ when: d.getTime(), title: "🌱 لسه مفيش إنجاز النهاردة", body, channel: generalChannelId() });
     }
   }
   if (typeof motivExtraOccurrences === "function") {
     try {
-      motivExtraOccurrences(now).forEach((o) => out.push(Object.assign({ channel: "habits" }, o)));
+      motivExtraOccurrences(now).forEach((o) => out.push(Object.assign({ channel: generalChannelId() }, o)));
     } catch (e) {
     }
   }
@@ -1214,7 +1300,7 @@ function nativeSync(interactive) {
         yield ln.cancel({ notifications: pend.notifications.map((n) => ({ id: n.id })) });
       }
       if (!ok) return;
-      const channels = typeof alarmChannels === "function" ? alarmChannels() : [{ id: "habits", name: "تنبيهات العادات", description: "تذكير بمواعيد عاداتك", importance: 4, visibility: 1, vibration: true, lights: true }];
+      const channels = typeof alarmChannels === "function" ? alarmChannels() : [{ id: generalChannelId(), name: "تنبيهات العادات", description: "تذكير بمواعيد عاداتك", importance: 4, visibility: 1, vibration: true, lights: true }];
       for (const ch of channels) {
         try {
           yield ln.createChannel(ch);
@@ -1222,10 +1308,11 @@ function nativeSync(interactive) {
         }
       }
       const list = nativeOccurrences();
-      const al = AL();
-      const alarmList = al ? list.filter((o) => isAlarmChannel(o.channel)) : [];
-      const rest = al ? list.filter((o) => !isAlarmChannel(o.channel)) : list;
-      if (al) {
+      const ready = yield alarmReady();
+      const alarmList = ready ? list.filter((o) => isAlarmChannel(o.channel)) : [];
+      const rest = ready ? list.filter((o) => !isAlarmChannel(o.channel)) : list.slice();
+      if (ready) {
+        const al = AL();
         try {
           yield al.cancelAll();
         } catch (e) {
@@ -1235,23 +1322,39 @@ function nativeSync(interactive) {
           try {
             yield al.schedule({ id: 5e3 + i, when: o.when, title: o.title, body: o.body, channelId: o.channel });
           } catch (e) {
+            rest.push(o);
+          }
+        }
+        if (!nativeLegacyChannelsCleared) {
+          nativeLegacyChannelsCleared = true;
+          for (const id of alarmLegacyChannelIds()) {
+            try {
+              yield al.deleteChannel({ id });
+            } catch (e) {
+            }
           }
         }
       }
-      if (!rest.length) return;
+      rest.sort((a, b) => a.when - b.when);
+      if (!rest.length) {
+        nativeAlarmDiag();
+        return;
+      }
       yield ln.schedule({
         notifications: rest.map((o, i) => ({
           id: 1e3 + i,
           title: o.title,
           body: o.body,
-          channelId: o.channel || "habits",
+          channelId: o.channel || generalChannelId(),
           smallIcon: "ic_stat_habit",
           extra: { tab: "home" },
           schedule: { at: new Date(o.when), allowWhileIdle: true }
         }))
       });
+      nativeAlarmDiag();
     } catch (e) {
       console.warn("native sync failed", e);
+      nativeAlarmDiag();
     }
   }));
   return nativeChain;
@@ -1264,14 +1367,14 @@ function nativeTestNotification() {
   return __async(this, null, function* () {
     const ln = LN();
     if (!ln) return;
-    const chans = typeof alarmChannels === "function" ? alarmChannels() : [{ id: "habits", name: "تنبيهات العادات", description: "تذكير بمواعيد عاداتك", importance: 4, visibility: 1, vibration: true, lights: true }];
+    const chans = typeof alarmChannels === "function" ? alarmChannels() : [{ id: generalChannelId(), name: "تنبيهات العادات", description: "تذكير بمواعيد عاداتك", importance: 4, visibility: 1, vibration: true, lights: true }];
     for (const ch of chans) {
       try {
         yield ln.createChannel(ch);
       } catch (e) {
       }
     }
-    yield ln.schedule({ notifications: [{ id: 999, title: "🔔 تجربة إشعار", body: "لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓", channelId: "habits", smallIcon: "ic_stat_habit", extra: { tab: "home" }, schedule: { at: new Date(Date.now() + 3e3), allowWhileIdle: true } }] });
+    yield ln.schedule({ notifications: [{ id: 999, title: "🔔 تجربة إشعار", body: "لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓", channelId: generalChannelId(), smallIcon: "ic_stat_habit", extra: { tab: "home" }, schedule: { at: new Date(Date.now() + 3e3), allowWhileIdle: true } }] });
     toast("هيوصلك إشعار بعد ثواني — اقفل التطبيق وجرّب 🔔", "info");
   });
 }
@@ -2364,6 +2467,8 @@ function bindEvents() {
     } catch (e) {
     }
   }));
+  const dg = $("#diagBtn");
+  if (dg) dg.addEventListener("click", () => nativeAlarmDiag());
   nativeAlarmBattery(true);
   $("#testNotifBtn").addEventListener("click", () => __async(this, null, function* () {
     const ok = yield enableNotifications();

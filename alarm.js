@@ -1,5 +1,5 @@
-const APP_VERSION = "2.8.1";
-const APP_BUILD = 13;
+const APP_VERSION = "2.8.2";
+const APP_BUILD = 14;
 const APP_DEVELOPER = "Ahmed Fadl";
 const APP_SITE = "https://ahmedfadl2.github.io/";
 const ALARM_TONES = [
@@ -29,20 +29,21 @@ function alarmToneOf(r, cat) {
   if (s.fajrAdhan && alarmIsFajr(r, cat)) return "adhan";
   return s.tone;
 }
+const ALARM_CH_VER = "v2";
 function alarmChannelFor(r, cat) {
   const t = alarmToneOf(r, cat);
-  if (t === "normal") return "habits";
-  if (t === "silent") return "habits_quiet";
-  return "habits_alarm_" + t;
+  if (t === "normal") return "habits_" + ALARM_CH_VER;
+  if (t === "silent") return "habits_quiet_" + ALARM_CH_VER;
+  return "habits_alarm_" + ALARM_CH_VER + "_" + t;
 }
 function alarmChannels() {
   const out = [
-    { id: "habits", name: "تنبيهات العادات", description: "تنبيهات التشجيع والمتابعة", importance: 4, visibility: 1, vibration: true, lights: true },
-    { id: "habits_quiet", name: "تنبيهات صامتة", description: "من غير صوت", importance: 3, visibility: 1, vibration: true, lights: true }
+    { id: "habits_" + ALARM_CH_VER, name: "تنبيهات العادات", description: "تنبيهات التشجيع والمتابعة", importance: 4, visibility: 1, vibration: true, lights: true },
+    { id: "habits_quiet_" + ALARM_CH_VER, name: "تنبيهات صامتة", description: "من غير صوت", importance: 3, visibility: 1, vibration: true, lights: true }
   ];
   ALARM_TONES.filter((t) => t.file).forEach((t) => {
     out.push({
-      id: "habits_alarm_" + t.id,
+      id: "habits_alarm_" + ALARM_CH_VER + "_" + t.id,
       name: "منبّه — " + t.label,
       description: "تنبيه العادة بصوت عالي",
       importance: 5,

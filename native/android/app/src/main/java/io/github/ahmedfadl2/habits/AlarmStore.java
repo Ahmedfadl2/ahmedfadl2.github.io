@@ -42,7 +42,7 @@ final class AlarmStore {
             o.put("when", when);
             o.put("title", title == null ? "" : title);
             o.put("body", body == null ? "" : body);
-            o.put("channelId", channelId == null ? "habits" : channelId);
+            o.put("channelId", channelId == null ? "habits_v2" : channelId);
             out.put(o);
         } catch (Exception e) {
         }
