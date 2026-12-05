@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الدخول بحساب Google</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<style>body{font-family:system-ui,sans-serif;background:#f5f8f7;color:#064e3b;text-align:center;padding:48px 20px}
+button,a.btn{display:inline-block;font-size:18px;padding:14px 26px;border:0;border-radius:12px;background:#10b981;color:#fff;text-decoration:none;margin-top:18px}
+#msg{margin-top:18px;font-size:15px}</style></head>
+<body>
+<div style="font-size:52px">🌱</div>
+<h2>العادات الذرية</h2>
+<p>اضغط الزر عشان تدخل بحساب Google، وبعدها هيرجّعك للتطبيق.</p>
+<button id="go">الدخول بحساب Google</button>
+<div><a id="back" class="btn" style="display:none">⬅ فتح التطبيق</a></div>
+<div id="msg"></div>
+<script>
+const cfg = {
+  apiKey: 'AIzaSyBkDjh2eQyLAlXieDorc_GhVOXcjxgZhu0',
+  authDomain: 'ahmedfadl-habits.firebaseapp.com',
+  projectId: 'ahmedfadl-habits',
+  appId: '1:473773504886:web:62f19172394c015a84a257'
+};
+const state = new URLSearchParams(location.search).get('state') || '';
+document.getElementById('go').addEventListener('click', async () => {
+  const msg = document.getElementById('msg');
+  try {
+    firebase.initializeApp(cfg);
+    const res = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    const c = res.credential || {};
+    const q = new URLSearchParams({ state, idToken: c.idToken || '', accessToken: c.accessToken || '' }).toString();
+    // intent: مربوط باسم حزمة التطبيق، فمفيش تطبيق تاني يقدر يستلم بيانات الدخول
+    const url = 'intent://auth?' + q + '#Intent;scheme=habitsapp;package=io.github.ahmedfadl2.habits;end';
+    document.getElementById('back').href = url;
+    document.getElementById('back').style.display = 'inline-block';
+    msg.textContent = 'تم الدخول ✓ — لو التطبيق ما اتفتحش لوحده اضغط "فتح التطبيق".';
+    location.href = url;
+  } catch (e) { msg.textContent = 'تعذّر الدخول: ' + (e.code || e.message); }
+});
+</script></body></html>

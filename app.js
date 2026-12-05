@@ -177,6 +177,7 @@ function save() {
   } catch (e) {
     console.warn('تعذر الحفظ', e);
   }
+  if (isNative()) nativeSyncSoon();
   if (fb.ready && fb.user) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => pushToCloud(), 2500);
@@ -493,10 +494,10 @@ function renderRemindersTab() {
         </div>`;
       }).join('');
   }
-  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const perm = isNative() ? (nativePerm === 'granted' ? 'granted' : nativePerm === 'denied' ? 'denied' : 'default') : (('Notification' in window) ? Notification.permission : 'unsupported');
   const st = $('#notifStatus');
   if (st) {
-    st.textContent = perm === 'granted' ? 'مفعّلة ✓' : perm === 'denied' ? 'مرفوضة من إعدادات المتصفح' : 'غير مفعّلة';
+    st.textContent = perm === 'granted' ? (isNative() ? 'مفعّلة ✓ (تنبيهات حقيقية على الجهاز)' : 'مفعّلة ✓') : perm === 'denied' ? (isNative() ? 'مقفولة من إعدادات الموبايل' : 'مرفوضة من إعدادات المتصفح') : 'غير مفعّلة';
   }
   const sw = $('#noAchSwitch');
   if (sw) sw.classList.toggle('on', !!state.settings.noAchievementReminder.enabled);
@@ -835,10 +836,183 @@ async function refreshPrayerTimes(force, silent) {
   }
 }
 
+
+/* ==========================================================
+   جسر التطبيق الأصلي (Android) — تنبيهات محلية حقيقية
+   يشتغل بس جوّه نسخة الأندرويد. في المتصفح مفيش أي تغيير.
+   ========================================================== */
+let nativePerm = null;
+let nativeChain = Promise.resolve();
+let nativeSyncTimer = null;
+function isNative() {
+  try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+  catch (e) { return false; }
+}
+function LN() {
+  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+}
+async function refreshNativePerm() {
+  const ln = LN(); if (!ln) return null;
+  try { nativePerm = (await ln.checkPermissions()).display; } catch (e) { nativePerm = null; }
+  renderRemindersTab();
+  return nativePerm;
+}
+async function ensureNativePermission(interactive) {
+  const ln = LN(); if (!ln) return false;
+  let p = (await ln.checkPermissions()).display;
+  if (p !== 'granted') {
+    if (!interactive) { nativePerm = p; return false; }
+    if (p !== 'denied') {
+      const ok = confirm('عشان التطبيق يفكّرك بعاداتك في مواعيدها حتى لو مقفول أو الموبايل مقفول، محتاج إذن الإشعارات.\n\nهيظهر لك طلب من أندرويد، اضغط "سماح".');
+      if (!ok) { nativePerm = p; renderRemindersTab(); return false; }
+    }
+    try { p = (await ln.requestPermissions()).display; } catch (e) { /* ignore */ }
+    nativePerm = p; renderRemindersTab();
+    if (p !== 'granted') {
+      toast('الإشعارات مقفولة — افتح إعدادات الموبايل ← التطبيقات ← العادات الذرية ← الإشعارات وفعّلها', 'error');
+      return false;
+    }
+  }
+  nativePerm = 'granted';
+  try {
+    const ex = await ln.checkExactNotificationSetting();
+    if (ex && ex.exact_alarm === 'denied' && interactive) {
+      if (confirm('عشان التنبيه يوصل في ميعاده بالظبط، فعّل "المنبّهات والتذكيرات" للتطبيق في الصفحة اللي هتفتح.')) {
+        await ln.changeExactNotificationSetting();
+      }
+    }
+  } catch (e) { /* ignore */ }
+  renderRemindersTab();
+  return true;
+}
+function nativeOccurrences() {
+  const out = [];
+  const now = Date.now();
+  const HORIZON = 21;
+  state.reminders.forEach(r => {
+    if (r.enabled === false || !r.time) return;
+    const cat = catOf(r.categoryId);
+    const [h, m] = r.time.split(':').map(Number);
+    const title = `${cat.icon} ${r.title || cat.name}`;
+    const body = `حان وقت ${r.title || cat.name} — ${fmtTime12(r.time)}`;
+    if (r.repeat === 'once') {
+      const d = r.date ? new Date(r.date + 'T00:00:00') : new Date();
+      d.setHours(h, m, 0, 0);
+      if (d.getTime() > now + 2000 && !(r.done && r.done[todayStr(d)])) out.push({ when: d.getTime(), title, body });
+      return;
+    }
+    for (let i = 0; i < HORIZON; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0);
+      if (d.getTime() <= now + 2000) continue;
+      if (r.repeat === 'weekly' && !(r.days || []).includes(d.getDay())) continue;
+      if (r.done && r.done[todayStr(d)]) continue;
+      out.push({ when: d.getTime(), title, body });
+    }
+  });
+  const na = state.settings.noAchievementReminder;
+  if (na && na.enabled) {
+    const [h, m] = (na.time || '21:00').split(':').map(Number);
+    for (let i = 0; i < HORIZON; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0);
+      if (d.getTime() <= now + 2000) continue;
+      if (state.history.some(x => x.date === todayStr(d))) continue;
+      out.push({ when: d.getTime(), title: '🌱 لسه مفيش إنجاز النهاردة', body: 'لسه فاضل وقت — اعمل عادة صغيرة قبل ما اليوم يخلص' });
+    }
+  }
+  out.sort((a, b) => a.when - b.when);
+  return out.slice(0, 200);
+}
+function nativeSync(interactive) {
+  if (!isNative() || !LN()) return Promise.resolve();
+  nativeChain = nativeChain.then(async () => {
+    try {
+      const ln = LN();
+      const ok = await ensureNativePermission(!!interactive);
+      const pend = await ln.getPending();
+      if (pend.notifications && pend.notifications.length) {
+        await ln.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+      }
+      if (!ok) return;
+      try {
+        await ln.createChannel({ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true });
+      } catch (e) { /* ignore */ }
+      const list = nativeOccurrences();
+      if (!list.length) return;
+      await ln.schedule({
+        notifications: list.map((o, i) => ({
+          id: 1000 + i, title: o.title, body: o.body, channelId: 'habits',
+          smallIcon: 'ic_stat_habit', extra: { tab: 'home' },
+          schedule: { at: new Date(o.when), allowWhileIdle: true }
+        }))
+      });
+    } catch (e) { console.warn('native sync failed', e); }
+  });
+  return nativeChain;
+}
+function nativeSyncSoon() {
+  clearTimeout(nativeSyncTimer);
+  nativeSyncTimer = setTimeout(() => nativeSync(false), 1500);
+}
+async function nativeTestNotification() {
+  const ln = LN(); if (!ln) return;
+  try {
+    await ln.createChannel({ id: 'habits', name: 'تنبيهات العادات', description: 'تذكير بمواعيد عاداتك', importance: 4, visibility: 1, vibration: true, lights: true });
+  } catch (e) { /* ignore */ }
+  await ln.schedule({ notifications: [{ id: 999, title: '🔔 تجربة إشعار', body: 'لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓', channelId: 'habits', smallIcon: 'ic_stat_habit', extra: { tab: 'home' }, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true } }] });
+  toast('هيوصلك إشعار بعد ثواني — اقفل التطبيق وجرّب 🔔', 'info');
+}
+async function handleNativeAuthReturn(url) {
+  try {
+    if (!url || !url.startsWith('habitsapp://auth')) return;
+    const q = new URLSearchParams(url.split('?')[1] || '');
+    const want = localStorage.getItem('gAuthState');
+    localStorage.removeItem('gAuthState');
+    try { await window.Capacitor.Plugins.Browser.close(); } catch (e) { /* ignore */ }
+    if (!want || q.get('state') !== want) { toast('طلب الدخول غير صالح، حاول تاني', 'error'); return; }
+    const idToken = q.get('idToken'), accessToken = q.get('accessToken');
+    if (!idToken && !accessToken) { toast('تعذّر الدخول بحساب Google', 'error'); return; }
+    if (!fb.ready) await initFirebase();
+    const cred = firebase.auth.GoogleAuthProvider.credential(idToken || null, accessToken || null);
+    await fb.auth.signInWithCredential(cred);
+    hideAuthScreen();
+    toast('تم الدخول بحساب Google ✓', 'success');
+  } catch (e) { toast(translateAuthError(e.code), 'error'); }
+}
+function initNativeBridge() {
+  if (!isNative()) return;
+  const authBtn = $('#authImportBtn');
+  if (authBtn) authBtn.style.display = '';
+  try {
+    const A = window.Capacitor.Plugins.App;
+    if (A) {
+      A.addListener('appUrlOpen', ev => handleNativeAuthReturn(ev && ev.url));
+      A.getLaunchUrl().then(r => { if (r && r.url) handleNativeAuthReturn(r.url); }).catch(() => {});
+    }
+  } catch (e) { /* ignore */ }
+  if (!LN()) return;
+  const ln = LN();
+  try {
+    ln.addListener('localNotificationActionPerformed', ev => {
+      const tab = ev && ev.notification && ev.notification.extra && ev.notification.extra.tab;
+      if (tab) switchTab(tab);
+    });
+  } catch (e) { /* ignore */ }
+  refreshNativePerm();
+  // لو فيه تنبيهات محفوظة ولسه الإذن ما اتطلبش، اطلبه دلوقتي مع الشرح
+  const hasAny = state.reminders.some(r => r.enabled !== false) || (state.settings.noAchievementReminder && state.settings.noAchievementReminder.enabled);
+  nativeSync(!!hasAny && !sessionStorage.getItem('permAsked'));
+  sessionStorage.setItem('permAsked', '1');
+}
+
 /* ==========================================================
    الإشعارات
    ========================================================== */
 async function enableNotifications() {
+  if (isNative()) {
+    const ok = await ensureNativePermission(true);
+    if (ok) { toast('تم تفعيل الإشعارات ✓', 'success'); nativeSync(false); }
+    return ok;
+  }
   if (!('Notification' in window)) { toast('المتصفح مش بيدعم الإشعارات', 'error'); return false; }
   if (Notification.permission === 'granted') { toast('الإشعارات مفعّلة بالفعل ✓', 'success'); return true; }
   const p = await Notification.requestPermission();
@@ -848,6 +1022,7 @@ async function enableNotifications() {
   return false;
 }
 async function notify(title, body, tag) {
+  if (isNative()) { if (/^test-/.test(tag || '')) await nativeTestNotification(); return; }
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.ready;
@@ -859,7 +1034,8 @@ async function notify(title, body, tag) {
   try { new Notification(title, { body, icon: './icon-192.png', dir: 'rtl', lang: 'ar' }); } catch (e) { /* ignore */ }
 }
 
-async function scheduleTriggers() {
+async function scheduleTriggers(interactive) {
+  if (isNative()) { return nativeSync(interactive !== false); }
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (!('serviceWorker' in navigator)) return;
   if (!('showTrigger' in Notification.prototype)) return;
@@ -906,6 +1082,7 @@ async function scheduleTriggers() {
 }
 
 function checkDueReminders() {
+  if (isNative()) return; // في التطبيق الأصلي التنبيهات بتتجدول على الجهاز
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const now = new Date();
   const today = todayStr(now);
@@ -1132,6 +1309,16 @@ async function initFirebase() {
 
 async function loginGoogleCloud() {
   if (!fb.ready) { toast('اربط Firebase الأول من الإعدادات', 'error'); return; }
+  if (isNative()) {
+    // جوجل بيمنع الدخول جوّه WebView، فبنفتح المتصفح ونرجع للتطبيق برابط عميق
+    try {
+      const B = window.Capacitor.Plugins.Browser;
+      const st = uid() + uid();
+      localStorage.setItem('gAuthState', st);
+      await B.open({ url: 'https://ahmedfadl2.github.io/auth-bridge.html?state=' + encodeURIComponent(st) });
+    } catch (e) { toast('مقدرتش أفتح المتصفح — استخدم الإيميل وكلمة السر', 'error'); }
+    return;
+  }
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
     await fb.auth.signInWithPopup(provider);
@@ -1413,6 +1600,7 @@ function importData(file) {
       save();
       renderAll();
       toast('تم استيراد البيانات ✓', 'success');
+      if (isNative()) { localStorage.setItem(SKIP_AUTH_KEY, '1'); hideAuthScreen(); nativeSync(true); }
     } catch (e) {
       toast('الملف غير صالح', 'error');
     }
@@ -1605,6 +1793,7 @@ function bindEvents() {
   $('#noAchSwitch').addEventListener('click', () => {
     state.settings.noAchievementReminder.enabled = !state.settings.noAchievementReminder.enabled;
     save(); renderRemindersTab();
+    if (isNative() && state.settings.noAchievementReminder.enabled) nativeSync(true);
   });
   $('#noAchTime').addEventListener('change', e => {
     state.settings.noAchievementReminder.time = e.target.value || '21:00';
@@ -1640,6 +1829,7 @@ function bindEvents() {
   $('#installBtn').addEventListener('click', installApp);
   $('#exportBtn').addEventListener('click', exportData);
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  const aib = $('#authImportBtn'); if (aib) aib.addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) importData(f);
@@ -1803,9 +1993,10 @@ function init() {
   refreshPrayerTimes(false, true).catch(() => {});
   checkDueReminders();
   setInterval(checkDueReminders, 30000);
-  scheduleTriggers();
+  scheduleTriggers(false);
+  initNativeBridge();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { checkDueReminders(); renderAll(); }
+    if (!document.hidden) { checkDueReminders(); renderAll(); if (isNative()) nativeSync(false); }
   });
 }
 

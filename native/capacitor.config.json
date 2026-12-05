@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.ahmedfadl2.habits",
+  "appName": "العادات الذرية",
+  "webDir": "www",
+  "server": {
+    "url": "https://ahmedfadl2.github.io/index.html",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": ["ahmedfadl2.github.io", "*.firebaseapp.com", "accounts.google.com", "*.googleapis.com"]
+  },
+  "android": { "backgroundColor": "#f5f8f7" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_habit", "iconColor": "#10b981" }
+  }
+}
