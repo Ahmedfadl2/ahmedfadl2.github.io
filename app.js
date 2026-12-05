@@ -585,6 +585,9 @@ function renderRemindersTab() {
   }
   const nt = $('#noAchTime');
   if (nt) nt.value = state.settings.noAchievementReminder.time || '21:00';
+  document.querySelectorAll('[data-setgender]').forEach(b => {
+    b.classList.toggle('on', state.settings.gender === b.dataset.setgender);
+  });
   if (typeof remainingNudgeSetting === 'function') {
     const rn = remainingNudgeSetting();
     const rs = $('#remainNudgeSwitch'); if (rs) rs.classList.toggle('on', !!rn.enabled);
@@ -849,6 +852,14 @@ function openReminderModal(catId, time, editId) {
   openModal('reminderModal');
 }
 function renderReminderCats() {
+  const ideaBox = $('#ideaChips');
+  if (ideaBox && typeof genderSuggestions === 'function') {
+    ideaBox.innerHTML = genderSuggestions().map(x => `<button type="button" class="chip-habit" data-idea="${esc(x)}">${esc(x)}</button>`).join('');
+    ideaBox.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => {
+      const t = $('#reminderTitle');
+      if (t) t.value = b.dataset.idea;
+    }));
+  }
   $('#reminderCats').innerHTML = state.categories.map(c =>
     `<button class="cat-opt ${selectedReminderCat === c.id ? 'sel' : ''}" data-rcat="${c.id}">
       <span class="ico">${c.icon}</span>${esc(c.name)}</button>`).join('') +
@@ -2350,6 +2361,7 @@ function init() {
   scheduleTriggers(false);
   initNativeBridge();
   if (typeof autoApplyShield === 'function') autoApplyShield();
+  if (typeof initGenderUi === 'function') initGenderUi();
   if (typeof learnReminderTimes === 'function') setTimeout(() => learnReminderTimes(false), 1500);
   if (typeof widgetSync === 'function') setTimeout(widgetSync, 900);
   if (typeof refreshNudges === 'function') setTimeout(refreshNudges, 2500);

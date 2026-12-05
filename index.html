@@ -433,6 +433,7 @@
       <div class="set-desc" style="margin-top:6px">هتتضاف لقائمة الفئات وتفضل موجودة بعد كده</div>
     </div>
     <div class="field"><label class="label">العنوان (اختياري)</label><input class="input" id="reminderTitle" placeholder="صلاة الفجر"></div>
+    <div class="field" id="ideaField"><label class="label">اقتراحات سريعة</label><div class="chips" id="ideaChips"></div></div>
     <div class="field"><label class="label">الوقت</label>
       <div class="row"><input class="input" type="time" id="reminderTime" value="07:00" style="flex:1"><button class="btn sm" id="fromPrayerBtn">🕌 جلب من المواقيت</button></div>
     </div>
@@ -505,6 +506,13 @@
   <div class="sheet">
     <div class="sheet-head"><div class="sheet-title">👤 الحساب</div><button class="x" data-close>✕</button></div>
     <div class="field"><label class="label">الاسم الظاهر</label><input class="input" id="displayNameInput" placeholder="اسمك"></div>
+      <div class="set-row" id="genderRow">
+        <div><div class="set-label">الجنس</div><div class="set-desc">بيغيّر الفئات والاقتراحات — على جهازك بس</div></div>
+        <div class="seg">
+          <button class="seg-btn" data-setgender="male">ذكر</button>
+          <button class="seg-btn" data-setgender="female">أنثى</button>
+        </div>
+      </div>
     <button class="btn primary block" id="saveNameBtn">حفظ</button>
     <div id="profileAuthArea" style="margin-top:12px"></div>
   </div>
@@ -583,6 +591,21 @@
   </div>
 </div>
 
+<div class="modal" id="genderModal">
+  <div class="sheet gender-sheet">
+    <div class="g-emoji"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4 0-7-3.2-7-7.2C5 9 9 5.5 12 3c3 2.5 7 6 7 10.8 0 4-3 7.2-7 7.2z"/><path d="M12 21V9"/></svg></div>
+    <div class="g-title">قبل ما نبدأ</div>
+    <p class="g-sub">اختار عشان نظبط الفئات والاقتراحات على مقاسك. الاختيار بيتخزن على جهازك بس، ومش بيتشارك مع حد.</p>
+    <div class="g-cards">
+      <button class="g-card" data-gender="male"><span><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.4"/><path d="M5.5 21c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/></svg></span><b>ذكر</b><small>التمارين، المذاكرة، الأذكار…</small></button>
+      <button class="g-card" data-gender="female"><span><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.4"/><path d="M12 10.6 8 21h8z"/></svg></span><b>أنثى</b><small>العناية، الأدوية، اليوغا…</small></button>
+    </div>
+    <button class="g-later" data-gender-later>اختار بعدين</button>
+  </div>
+</div>
+
+<div class="avatar-screen" id="avatarScreen"></div>
+
 <script src="./motivation.js" defer></script>
 <script src="./alarm.js" defer></script>
 <script src="./weekly.js" defer></script>
@@ -593,5 +616,7 @@
 <script src="./widget.js" defer></script>
 <script src="./update.js" defer></script>
 <script src="./app.js" defer></script>
+<script src="./gender.js" defer></script>
+<script src="./shop.js" defer></script>
 </body>
 </html>

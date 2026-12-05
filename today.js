@@ -297,7 +297,10 @@ function renderToday() {
     }
   }));
   const rb = document.getElementById('todayRewardsBtn');
-  if (rb) rb.addEventListener('click', () => { if (typeof openRewardsModal === 'function') openRewardsModal(); });
+  if (rb) rb.addEventListener('click', () => {
+    if (typeof openAvatar === 'function') openAvatar();
+    else if (typeof openRewardsModal === 'function') openRewardsModal();
+  });
   const lc = document.getElementById('levelChipBtn');
   if (lc) lc.addEventListener('click', () => { switchTab('stats'); setTimeout(() => { const h = document.getElementById('heatmapBox'); if (h) h.scrollIntoView({ block: 'center' }); }, 250); });
 }
