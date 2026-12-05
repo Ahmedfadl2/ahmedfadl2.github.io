@@ -281,6 +281,8 @@ function renderToday() {
       <div class="mission-foot">${claimed ? 'خلصتها ✓ استلمت المكافأة' : (mp.cur + ' من ' + mp.need)}</div>
     </div>
 
+    ${typeof pillarsHtml === 'function' ? pillarsHtml() : ''}
+
     <div class="xp-strip glass">
       <div class="xp-top"><span>المستوى ${lv.level}</span><span><b class="num">${lv.into}</b> من <b class="num">${lv.need}</b> نقطة</span></div>
       <div class="xp-bar"><i style="width:${lv.pct}%"></i></div>
@@ -296,6 +298,7 @@ function renderToday() {
       el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.96)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
     }
   }));
+  if (typeof bindPillars === 'function') bindPillars(box);
   const rb = document.getElementById('todayRewardsBtn');
   if (rb) rb.addEventListener('click', () => {
     if (typeof openAvatar === 'function') openAvatar();

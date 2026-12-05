@@ -2,11 +2,11 @@
    شخصيتي: متجر بيحوّل العملات لمعدات، والشخصية قوتها بتزيد
    ========================================================== */
 const SHOP_SLOTS = [
-  { id: 'weapon', name: 'سلاح', icon: 'sword' },
-  { id: 'shield', name: 'درع', icon: 'shield' },
-  { id: 'armor', name: 'واقي صدر', icon: 'armor' },
-  { id: 'clothes', name: 'هدوم', icon: 'robe' },
-  { id: 'head', name: 'رأس', icon: 'crown' }
+  { id: 'weapon', name: 'سلاح', icon: 'sword', soon: true },
+  { id: 'shield', name: 'درع', icon: 'shield', soon: true },
+  { id: 'armor', name: 'واقي صدر', icon: 'armor', soon: true },
+  { id: 'clothes', name: 'هدوم', icon: 'robe', soon: true },
+  { id: 'head', name: 'رأس', icon: 'crown', soon: true }
 ];
 
 const SHOP_CHARS = [
@@ -104,6 +104,7 @@ function closeAvatar() {
   const el = document.getElementById('avatarScreen');
   if (el) el.classList.remove('open');
   document.body.style.overflow = '';
+  if (typeof unmountAvatarSprite === 'function') unmountAvatarSprite();
   if (typeof unmountAvatar3D === 'function') unmountAvatar3D();
 }
 
@@ -124,10 +125,12 @@ function renderAvatar() {
 
   const slots = SHOP_SLOTS.map(s => {
     const it = shopItem(a.equipped[s.id]);
-    return `<button class="slot ${it ? 'on' : ''}" data-slot="${s.id}">
-      <span class="slot-ic">${it ? shopIcon(s.icon, 22) : shopIcon('plus', 20)}</span>
+    const soonTag = s.soon ? '<span class="slot-soon">قريبًا</span>' : '';
+    return `<button class="slot ${it ? 'on' : ''} ${s.soon ? 'soon' : ''}" data-slot="${s.id}">
+      <span class="slot-ic">${shopIcon(s.icon, 22)}</span>
       <span class="slot-name">${s.name}</span>
-      <span class="slot-val">${it ? it.name : 'فاضي'}</span>
+      <span class="slot-val">${s.soon ? 'لسه مش متاح' : (it ? it.name : 'فاضي')}</span>
+      ${soonTag}
     </button>`;
   }).join('');
 
@@ -147,18 +150,20 @@ function renderAvatar() {
     const rows = items.map(it => {
       const owned = ownsItem(it.id);
       const eq = a.equipped[it.slot] === it.id;
-      const btn = eq
-        ? `<button class="shop-btn eq" data-equip="${it.id}" title="شيله">مُجهّز ✓</button>`
-        : owned
-          ? `<button class="shop-btn use" data-equip="${it.id}">تجهيز</button>`
-          : `<button class="shop-btn buy" data-buy="${it.id}">${shopIcon('coin', 13)} ${it.price}</button>`;
+      const btn = s.soon
+        ? `<span class="shop-btn soon">قريبًا</span>`
+        : eq
+          ? `<button class="shop-btn eq" data-equip="${it.id}" title="شيله">مُجهّز ✓</button>`
+          : owned
+            ? `<button class="shop-btn use" data-equip="${it.id}">تجهيز</button>`
+            : `<button class="shop-btn buy" data-buy="${it.id}">${shopIcon('coin', 13)} ${it.price}</button>`;
       return `<div class="shop-row ${eq ? 'equipped' : ''}">
         <span class="shop-ic">${shopIcon(s.icon, 20)}</span>
         <span class="shop-main"><b>${it.name}</b><small>+${it.power} قوة</small></span>
         ${btn}
       </div>`;
     }).join('');
-    return `<div class="shop-group"><div class="shop-group-head">${shopIcon(s.icon, 15)} ${s.name}</div>${rows}</div>`;
+    return `<div class="shop-group ${s.soon ? 'soon' : ''}"><div class="shop-group-head">${shopIcon(s.icon, 15)} ${s.name}${s.soon ? ' <span class="soon-chip">قريبًا</span>' : ''}</div>${rows}</div>`;
   }).join('');
 
   el.innerHTML = `
@@ -180,7 +185,7 @@ function renderAvatar() {
           <div class="av-fb-char">${shopIcon(ch.icon, 88)}</div>
           <div class="av-fb-tier">${tier.name}</div>
         </div>
-        <div class="av-hint">اسحب لتدوير الشخصية</div>
+        <div class="av-hint"><span>اسحب لتدوير الشخصية</span></div>
       </div>
       <div class="av-barp"><div class="av-bar"><i style="width:${pct}%"></i></div>
         <div class="av-next">${nt ? `باقي ${nt.min - power} قوة وتوصل «${nt.name}»` : 'وصلت أعلى رتبة 🏆'}</div>
@@ -199,14 +204,17 @@ function renderAvatar() {
   el.querySelectorAll('[data-equip]').forEach(b => b.addEventListener('click', () => equipItem(b.dataset.equip)));
   el.querySelectorAll('[data-char]').forEach(b => b.addEventListener('click', () => pickChar(b.dataset.char)));
   const stage = document.getElementById('avStage');
-  if (stage && typeof mountAvatar3D === 'function') {
-    const mounted = mountAvatar3D(stage, {
+  if (stage) {
+    const st = {
       gender: state.settings.gender,
       equipped: a.equipped,
       charId: a.char,
       build: buildT,
       level: lv.level || 1
-    });
+    };
+    let mounted = false;
+    if (typeof mountAvatarSprite === 'function') mounted = mountAvatarSprite(stage, st);
+    if (!mounted && typeof mountAvatar3D === 'function') mounted = mountAvatar3D(stage, st);
     if (!mounted) stage.classList.add('av3d-off');
   }
   el.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
