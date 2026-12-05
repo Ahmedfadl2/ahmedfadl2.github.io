@@ -1,7 +1,7 @@
 /* العادات الذرية — Service Worker */
-const CACHE = 'atomic-habits-v2-16';
+const CACHE = 'atomic-habits-v2-17';
 const SHELL = [
-  './', './index.html', './styles.css', './motivation.js', './alarm.js', './weekly.js', './rest.js', './social.js', './today.js', './smart.js', './gender.js', './shop.js', './pillars-data.js', './pillars.js', './avatar3d.js', './avatar-sprite.js', './vendor/three.min.js', './widget.js', './update.js', './app.js', './manifest.json',
+  './', './index.html', './styles.css', './motivation.js', './alarm.js', './weekly.js', './rest.js', './social.js', './today.js', './smart.js', './gender.js', './shop.js', './pillars-data.js', './pillars.js', './avatar3d.js', './avatar-sprite.js', './back-nav.js', './vendor/three.min.js', './widget.js', './update.js', './app.js', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'
 ];
 
@@ -43,11 +43,17 @@ self.addEventListener('fetch', event => {
       return;
     }
     event.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      }))
+      caches.match(req).then(hit => {
+        if (hit) return hit;
+        return fetch(req).then(res => {
+          // بنكاش الردود الناجحة بس: لو الصفحة رجّعت 404 أو خطأ مش بنحفظه
+          if (res && res.ok && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put(req, copy));
+          }
+          return res;
+        });
+      })
     );
     return;
   }

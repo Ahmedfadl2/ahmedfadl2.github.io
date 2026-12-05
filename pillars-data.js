@@ -106,6 +106,8 @@ const PHYS_LIBRARY = [
   { id: 'rest', name: 'يوم راحة واستشفاء', unit: 'يوم', icon: 'rest', points: 8, target: { beginner: 1, mid: 1, pro: 1 } }
 ];
 
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
 /* ---------- تدوير بدون تكرار: نستبعد آخر N يوم من السجل ---------- */
 function pillarRecentIds(kind, dateStr, days) {
   const st = pillarsState();
@@ -114,7 +116,7 @@ function pillarRecentIds(kind, dateStr, days) {
   const d = new Date(dateStr + 'T12:00:00');
   for (let i = 1; i <= (days || 10); i++) {
     const p = new Date(d.getTime() - i * 86400000);
-    const k = p.getFullYear() + '-' + String(p.getMonth() + 1).padStart(2, '0') + '-' + String(p.getDate()).padStart(2, '0');
+    const k = p.getFullYear() + '-' + pad2(p.getMonth() + 1) + '-' + pad2(p.getDate());
     const ids = hist[k];
     if (Array.isArray(ids)) ids.forEach(function (x) { out.push(x); });
   }
