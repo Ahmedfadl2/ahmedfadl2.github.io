@@ -18,7 +18,7 @@ var __async = (__this, __arguments, generator) => {
     step((generator = generator.apply(__this, __arguments)).next());
   });
 };
-const UPDATE_MANIFEST_URL = "./version.json";
+const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/Ahmedfadl2/ahmedfadl2.github.io/main/version.json";
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1e3;
 const UPDATE_SW_EVERY_MS = 30 * 60 * 1e3;
 const UPDATE_SNOOZE_MS = 24 * 60 * 60 * 1e3;
@@ -348,6 +348,8 @@ function applySwUpdate() {
   }
 }
 function initServiceWorkerUpdates() {
+  // v2.9.0: the app runs from its own bundled assets, so no service worker is needed
+  if (updateIsNative()) return;
   if (!("serviceWorker" in navigator)) return;
   swHadController = !!navigator.serviceWorker.controller;
   try {
