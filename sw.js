@@ -1,98 +1,18 @@
-const CACHE = "atomic-habits-v2-23";
-const SHELL = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./motivation.js",
-  "./alarm.js",
-  "./weekly.js",
-  "./rest.js",
-  "./social.js",
-  "./today.js",
-  "./smart.js",
-  "./gender.js",
-  "./shop.js",
-  "./pillars-data.js",
-  "./pillars.js",
-  "./avatar3d.js",
-  "./avatar-sprite.js",
-  "./back-nav.js",
-  "./vendor/three.min.js",
-  "./widget.js",
-  "./update.js",
-  "./app.js",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-192.png",
-  "./icon-maskable-512.png"
-];
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting())
-  );
+/* العادات الذرية v2.9.0
+   The app is served from its own bundled assets now, so no service worker is needed.
+   This file exists only to retire any older worker and its caches on a device that still has one. */
+self.addEventListener("install", () => {
+  self.skipWaiting();
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) {}
+    try {
+      await self.registration.unregister();
+    } catch (e) {}
+  })());
 });
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin === location.origin) {
-    if (url.pathname.endsWith("/version.json")) {
-      event.respondWith(fetch(req).catch(() => caches.match(req)));
-      return;
-    }
-    const isDoc = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
-    if (isDoc) {
-      event.respondWith(
-        fetch(req).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return res;
-        }).catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
-      );
-      return;
-    }
-    event.respondWith(
-      caches.match(req).then((hit) => {
-        if (hit) return hit;
-        return fetch(req).then((res) => {
-          if (res && res.ok && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        });
-      })
-    );
-    return;
-  }
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
-});
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
-        if ("focus" in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow("./");
-    })
-  );
-});
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
-});
+self.addEventListener("fetch", () => {});
