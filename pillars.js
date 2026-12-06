@@ -50,17 +50,18 @@ function pillarSeed(date) {
   return h;
 }
 function pickDaily(list, date, n) {
-  const out = [];
-  const used = {};
-  let seed = pillarSeed(date);
-  while (out.length < Math.min(n, list.length)) {
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    const idx = seed % list.length;
-    if (used[idx]) continue;
-    used[idx] = true;
-    out.push(list[idx]);
+  const count = Math.min(n, list.length);
+  const idxs = list.map((_, i) => i);
+  let seed = pillarSeed(date) % 2147483647;
+  if (seed <= 0) seed += 2147483646;
+  for (let i = idxs.length - 1; i > 0; i--) {
+    seed = (seed * 48271) % 2147483647;
+    const j = seed % (i + 1);
+    const t = idxs[i];
+    idxs[i] = idxs[j];
+    idxs[j] = t;
   }
-  return out;
+  return idxs.slice(0, count).map((i) => list[i]);
 }
 function physReps(move, tier) {
   const raw = move.base * tier.mult;
