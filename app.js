@@ -273,7 +273,7 @@ function recomputeStats() {
   const days = Array.from(new Set(state.history.map((h) => h.date))).sort();
   state.stats.lastActiveDate = days.length ? days[days.length - 1] : null;
   const set = new Set(days);
-  const rest = state.restDays || {};
+  const rest = Object.assign({}, state.restDays || {}, (state.smart && state.smart.shieldDays) || {});
   let longest = 0, run = 0;
   if (days.length) {
     let cur = /* @__PURE__ */ new Date(days[0] + "T00:00:00");
@@ -1288,6 +1288,12 @@ function nativeOccurrences() {
     } catch (e) {
     }
   }
+  if (typeof streakRiskOccurrences === "function") {
+    try {
+      streakRiskOccurrences(HORIZON).forEach((o) => out.push(o));
+    } catch (e) {
+    }
+  }
   if (typeof weeklyOccurrences === "function") {
     try {
       weeklyOccurrences(now).forEach((o) => out.push(o));
@@ -1592,6 +1598,12 @@ function checkDueReminders() {
         const line = typeof leftWord === "function" ? leftWord(left) : `فاضلك ${left} عادة`;
         notify("⏳ فاضل من يومك", `${line} النهاردة — لسه فيه وقت تخلّصهم`, rnKey);
       }
+    }
+  }
+  if (typeof checkStreakRiskWeb === "function") {
+    try {
+      if (checkStreakRiskWeb(nowMin, today)) return;
+    } catch (e) {
     }
   }
   const na = state.settings.noAchievementReminder;
@@ -2492,6 +2504,13 @@ function bindEvents() {
     state.settings.noAchievementReminder.time = e.target.value || "21:00";
     save();
   });
+  if (typeof streakRiskSetting === "function") {
+    const sr = streakRiskSetting();
+    const ss = $("#streakRiskSwitch");
+    if (ss) ss.classList.toggle("on", !!sr.enabled);
+    const stt = $("#streakRiskTime");
+    if (stt) stt.value = sr.time || "20:30";
+  }
   const rns = $("#remainNudgeSwitch");
   if (rns) rns.addEventListener("click", () => {
     if (typeof remainingNudgeSetting !== "function") return;
@@ -2501,6 +2520,24 @@ function bindEvents() {
     renderRemindersTab();
     if (isNative() && rn.enabled) nativeSync(true);
     toast(rn.enabled ? "تذكير الفاضل اتفعّل" : "تذكير الفاضل اتقفل", "info");
+  });
+  const srs = $("#streakRiskSwitch");
+  if (srs) srs.addEventListener("click", () => {
+    if (typeof streakRiskSetting !== "function") return;
+    const sr = streakRiskSetting();
+    sr.enabled = !sr.enabled;
+    save();
+    renderRemindersTab();
+    if (typeof renderToday === "function") renderToday();
+    if (isNative()) nativeSync(true);
+    toast(sr.enabled ? "إنذار السلسلة اتفعّل" : "إنذار السلسلة اتقفل", "info");
+  });
+  const srt = $("#streakRiskTime");
+  if (srt) srt.addEventListener("change", (e) => {
+    if (typeof streakRiskSetting !== "function") return;
+    streakRiskSetting().time = e.target.value || "20:30";
+    save();
+    if (isNative()) nativeSync(true);
   });
   const rnt = $("#remainNudgeTime");
   if (rnt) rnt.addEventListener("change", (e) => {

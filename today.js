@@ -281,6 +281,8 @@ function renderToday() {
 
     ${nowHtml}
 
+    ${typeof streakRiskCardHtml === "function" ? streakRiskCardHtml() : ""}
+
     <div class="mission glass">
       <div class="mission-head">${icon("target", 16)} <span>مهمة اليوم</span><b class="mission-bonus">+${mission.bonus} 🪙</b></div>
       <div class="mission-text">${esc(mission.text)}</div>
@@ -305,6 +307,7 @@ function renderToday() {
     }
   }));
   if (typeof bindPillars === "function") bindPillars(box);
+  if (typeof bindStreakRisk === "function") bindStreakRisk(box);
   const rb = document.getElementById("todayRewardsBtn");
   if (rb) rb.addEventListener("click", () => {
     if (typeof openAvatar === "function") openAvatar();
