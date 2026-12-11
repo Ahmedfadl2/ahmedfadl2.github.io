@@ -33,7 +33,8 @@ function insightsData() {
   const stats = (state.reminders || []).map((r) => habitStats(r.id)).filter(Boolean).filter((s) => s.due >= 3);
   stats.sort((a, b) => b.rate - a.rate);
   const best = stats[0] || null;
-  const worst = stats.length > 1 ? stats[stats.length - 1] : null;
+  const last = stats.length > 1 ? stats[stats.length - 1] : null;
+  const worst = last && best && last.rate < best.rate ? last : null;
   return {
     score, adherence: Math.round(adherence * 100), activeDays, weeks,
     best, worst, due, hit,
