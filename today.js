@@ -27,14 +27,29 @@ function doneOn(ds) {
 function xpTotal() {
   return state.stats.totalPoints || 0;
 }
+const XP_GROWTH_AFTER = 10;
+const XP_GROWTH_STEP = 30;
+function xpNeedFor(level) {
+  const l = Math.max(1, Math.floor(level) || 1);
+  return l <= XP_GROWTH_AFTER ? XP_PER_LEVEL : XP_PER_LEVEL + XP_GROWTH_STEP * (l - XP_GROWTH_AFTER);
+}
+function levelForXp(xp) {
+  let rest = Math.max(0, Number(xp) || 0);
+  let level = 1;
+  let guard = 0;
+  while (rest >= xpNeedFor(level) && guard++ < 500) {
+    rest -= xpNeedFor(level);
+    level += 1;
+  }
+  return { level, into: rest, need: xpNeedFor(level) };
+}
 function levelInfo() {
   const xp = xpTotal();
-  const level = Math.floor(xp / XP_PER_LEVEL) + 1;
-  const into = xp % XP_PER_LEVEL;
-  return { xp, level, into, need: XP_PER_LEVEL, pct: Math.round(into / XP_PER_LEVEL * 100) };
+  const l = levelForXp(xp);
+  return { xp, level: l.level, into: l.into, need: l.need, pct: Math.round(l.into / l.need * 100) };
 }
 function checkLevelUp(prevXp) {
-  const before = Math.floor((prevXp || 0) / XP_PER_LEVEL) + 1;
+  const before = levelForXp(prevXp || 0).level;
   const now = levelInfo();
   if (now.level > before) {
     if (typeof celebrate === "function") celebrate(true);

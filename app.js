@@ -191,6 +191,7 @@ function loadState() {
   }
 }
 let state = loadState();
+try { recomputeStats(); } catch (e) { console.warn("recompute on load", e); }
 let currentTab = "home";
 let period = "week";
 let lbTab = "global";
@@ -267,7 +268,8 @@ function removeHistory(key) {
   return false;
 }
 function recomputeStats() {
-  state.stats.totalPoints = state.history.reduce((s, h) => s + (Number(h.points) || 0), 0);
+  const achXp = typeof achXpTotal === "function" ? achXpTotal() : 0;
+  state.stats.totalPoints = state.history.reduce((s, h) => s + (Number(h.points) || 0), 0) + achXp;
   const days = Array.from(new Set(state.history.map((h) => h.date))).sort();
   state.stats.lastActiveDate = days.length ? days[days.length - 1] : null;
   const set = new Set(days);
@@ -313,6 +315,7 @@ function pulsePoints() {
   setTimeout(() => pill.classList.remove("pulse"), 300);
 }
 function checkBadges() {
+  if (typeof achievementsCheck === "function") return achievementsCheck();
   const unlocked = [];
   BADGES.forEach((b) => {
     if (!state.badges[b.id]) {
@@ -646,16 +649,17 @@ function renderChallenges() {
   renderCategoryChart("chartChallenges");
 }
 function renderStats() {
-  const total = Object.keys(state.badges).length;
-  $("#badgesHint").textContent = `${total}/12`;
-  $("#badgeGrid").innerHTML = BADGES.map((b) => {
-    const on = !!state.badges[b.id];
-    return `<div class="badge ${on ? "on" : ""}" title="${esc(b.desc)}">
-      <span class="ico">${b.icon}</span>
-      <div class="nm">${esc(b.name)}</div>
-      <div class="ds">${esc(b.desc)}</div>
-    </div>`;
-  }).join("");
+  const ach = typeof achState === "function" ? achState() : {};
+  const list = typeof ACHIEVEMENTS !== "undefined" ? ACHIEVEMENTS : BADGES;
+  const got = list.filter((b) => ach[b.id]);
+  const hint = $("#badgesHint");
+  if (hint) hint.textContent = `${got.length}/${list.length}`;
+  const grid = $("#badgeGrid");
+  if (grid) {
+    grid.innerHTML = got.length
+      ? got.slice(-8).reverse().map((b) => `<div class="badge on" title="${esc(b.desc)}"><span class="ico">${b.icon}</span><div class="nm">${esc(b.name)}</div></div>`).join("")
+      : `<div class="jr-empty">لسه مفيش إنجاز — افتح الرحلة وشوف أقرب واحد ليك</div>`;
+  }
   $("#stPoints").textContent = state.stats.totalPoints;
   $("#stStreak").textContent = state.stats.currentStreak;
   $("#stBest").textContent = state.stats.longestStreak;
@@ -666,6 +670,7 @@ function renderStats() {
   $("#stBestCat").textContent = adv.bestCat;
   $("#stWeek").textContent = adv.thisWeek;
   const wd = $("#stWeekDiff");
+  if (wd) wd.setAttribute("dir", "ltr");
   wd.textContent = adv.weekDiff == null ? "—" : (adv.weekDiff >= 0 ? "+" : "") + adv.weekDiff + "%";
   wd.style.color = adv.weekDiff == null ? "" : adv.weekDiff >= 0 ? "var(--success)" : "var(--danger)";
   const rows = [];
@@ -682,7 +687,7 @@ function renderStats() {
       <span style="flex:1;margin:0 10px;height:7px;border-radius:999px;background:var(--soft2);overflow:hidden;display:block">
         <i style="display:block;height:100%;width:${Math.round(pts / max * 100)}%;background:linear-gradient(135deg,var(--p1),var(--p2));border-radius:999px"></i>
       </span>
-      <span style="font-size:11px;font-weight:700;color:var(--faint);min-width:64px;text-align:left">${pts} نقطة · ${count}</span>
+      <span style="font-size:11px;font-weight:700;color:var(--faint);min-width:64px;text-align:left">${count} · ${pts} نقطة</span>
     </div>`);
   }
   $("#last7").innerHTML = rows.join("");
@@ -810,6 +815,7 @@ function renderAll() {
   if (typeof renderWeeklyReport === "function") renderWeeklyReport();
   if (typeof renderToday === "function") renderToday();
   if (typeof renderHeatmap === "function") renderHeatmap();
+  if (typeof renderJourney === "function") renderJourney();
   if (typeof renderSmart === "function") renderSmart();
   if (typeof widgetSync === "function") widgetSync();
   renderSettings();
@@ -832,6 +838,7 @@ function switchTab(tab) {
   if (tab === "stats" || tab === "challenges") setTimeout(() => {
     renderCategoryChart(tab === "stats" ? "chartStats" : "chartChallenges");
   }, 30);
+  if (tab === "journey" && typeof renderJourney === "function") renderJourney();
   if (tab === "community") refreshCommunity();
 }
 function openModal(id) {
@@ -2818,7 +2825,8 @@ function init() {
   bindEvents();
   migrateLegacyOnce();
   renderAll();
-  const valid = ["home", "reminders", "challenges", "community", "stats", "settings"];
+  if (typeof achievementsCheck === "function") { try { achievementsCheck({ quiet: true }); } catch (e) { console.warn("achievements", e); } }
+  const valid = ["home", "reminders", "challenges", "community", "journey", "stats", "settings"];
   const hash = (location.hash || "").replace("#", "");
   switchTab(valid.includes(hash) ? hash : "home");
   trackOpen();
@@ -2860,6 +2868,7 @@ function init() {
     if (!document.hidden) {
       checkDueReminders();
       renderAll();
+      if (typeof achievementsCheck === "function") { try { achievementsCheck({ quiet: true }); } catch (e) {} }
       if (typeof refreshCheers === "function") refreshCheers();
       if (typeof widgetSync === "function") widgetSync();
       if (typeof refreshNudges === "function") refreshNudges();

@@ -1,4 +1,4 @@
-const APP_VERSION = "2.9.1";
+const APP_VERSION = "2.10.0";
 const APP_BUILD = 16;
 const APP_DEVELOPER = "Ahmed Fadl";
 const APP_SITE = "https://ahmedfadl2.github.io/";

@@ -20,12 +20,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="العادات الذرية">
-<link rel="stylesheet" href="./fonts/cairo.css?v=2.9.1">
-<link rel="stylesheet" href="./styles.css?v=2.9.1">
-<script src="./vendor/chart.umd.min.js?v=2.9.1" defer></script>
-<script src="./vendor/firebase-app-compat.js?v=2.9.1" defer></script>
-<script src="./vendor/firebase-auth-compat.js?v=2.9.1" defer></script>
-<script src="./vendor/firebase-firestore-compat.js?v=2.9.1" defer></script>
+<link rel="stylesheet" href="./fonts/cairo.css?v=2.10.0">
+<link rel="stylesheet" href="./styles.css?v=2.10.0">
+<script src="./vendor/chart.umd.min.js?v=2.10.0" defer></script>
+<script src="./vendor/firebase-app-compat.js?v=2.10.0" defer></script>
+<script src="./vendor/firebase-auth-compat.js?v=2.10.0" defer></script>
+<script src="./vendor/firebase-firestore-compat.js?v=2.10.0" defer></script>
 </head>
 <body>
 
@@ -274,8 +274,9 @@
       <div id="rewardsBody"></div>
     </div>
     <div class="section">
-      <div class="section-head"><span>⭐ الشارات</span><span class="hint" id="badgesHint">0/12</span></div>
+      <div class="section-head"><span>🏆 الإنجازات</span><span class="hint" id="badgesHint">0/27</span></div>
       <div class="badge-grid" id="badgeGrid"></div>
+      <button class="btn block" style="margin-top:10px" onclick="switchTab('journey')">افتح الرحلة ›</button>
     </div>
     <div class="section">
       <div class="section-head"><span>📈 أرقام سريعة</span></div>
@@ -304,6 +305,20 @@
       <div class="section-head"><span>🗓️ آخر 7 أيام</span></div>
       <div class="card" id="last7"></div>
     </div>
+  </section>
+
+  <!-- ===== الرحلة ===== -->
+  <section class="tab" id="tab-journey">
+    <div class="jr-top">
+      <div class="jr-title">الرحلة</div>
+      <div class="jr-sub">مستواك وإنجازاتك في مكان واحد</div>
+    </div>
+    <div class="seg-tabs" id="jrSeg">
+      <button data-jr="ach" class="active">الإنجازات</button>
+      <button data-jr="week">الملخص الأسبوعي</button>
+    </div>
+    <div id="jrHead"></div>
+    <div id="jrBody"></div>
   </section>
 
   <!-- ===== الإعدادات ===== -->
@@ -430,6 +445,7 @@
   <button class="nav-btn" data-tab="reminders"><span class="ni">⏰</span>التنبيهات</button>
   <button class="nav-btn" data-tab="challenges"><span class="ni">🎯</span>التحديات</button>
   <button class="nav-btn" data-tab="community"><span class="ni">👥</span>المجتمع</button>
+  <button class="nav-btn" data-tab="journey"><span class="ni">🏆</span>الرحلة</button>
   <button class="nav-btn" data-tab="stats"><span class="ni">📊</span>الإحصائيات</button>
   <button class="nav-btn" data-tab="settings"><span class="ni">⚙️</span>الإعدادات</button>
 </nav>
@@ -620,24 +636,25 @@
 
 <div class="avatar-screen" id="avatarScreen"></div>
 
-<script src="./webview-gate.js?v=2.9.1" defer></script>
-<script src="./motivation.js?v=2.9.1" defer></script>
-<script src="./alarm.js?v=2.9.1" defer></script>
-<script src="./weekly.js?v=2.9.1" defer></script>
-<script src="./rest.js?v=2.9.1" defer></script>
-<script src="./social.js?v=2.9.1" defer></script>
-<script src="./today.js?v=2.9.1" defer></script>
-<script src="./smart.js?v=2.9.1" defer></script>
-<script src="./widget.js?v=2.9.1" defer></script>
-<script src="./update.js?v=2.9.1" defer></script>
-<script src="./app.js?v=2.9.1" defer></script>
-<script src="./gender.js?v=2.9.1" defer></script>
-<script src="./shop.js?v=2.9.1" defer></script>
-<script src="./pillars-data.js?v=2.9.1" defer></script>
-<script src="./pillars.js?v=2.9.1" defer></script>
+<script src="./webview-gate.js?v=2.10.0" defer></script>
+<script src="./motivation.js?v=2.10.0" defer></script>
+<script src="./alarm.js?v=2.10.0" defer></script>
+<script src="./weekly.js?v=2.10.0" defer></script>
+<script src="./rest.js?v=2.10.0" defer></script>
+<script src="./social.js?v=2.10.0" defer></script>
+<script src="./today.js?v=2.10.0" defer></script>
+<script src="./journey.js?v=2.10.0" defer></script>
+<script src="./smart.js?v=2.10.0" defer></script>
+<script src="./widget.js?v=2.10.0" defer></script>
+<script src="./update.js?v=2.10.0" defer></script>
+<script src="./app.js?v=2.10.0" defer></script>
+<script src="./gender.js?v=2.10.0" defer></script>
+<script src="./shop.js?v=2.10.0" defer></script>
+<script src="./pillars-data.js?v=2.10.0" defer></script>
+<script src="./pillars.js?v=2.10.0" defer></script>
 <script src="./vendor/three.min.js" defer></script>
-<script src="./avatar-sprite.js?v=2.9.1" defer></script>
-<script src="./back-nav.js?v=2.9.1" defer></script>
-<script src="./avatar3d.js?v=2.9.1" defer></script>
+<script src="./avatar-sprite.js?v=2.10.0" defer></script>
+<script src="./back-nav.js?v=2.10.0" defer></script>
+<script src="./avatar3d.js?v=2.10.0" defer></script>
 </body>
 </html>
