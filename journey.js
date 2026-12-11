@@ -236,7 +236,7 @@ function journeyLevelCard() {
       </div>
       <div class="jr-bar"><i style="width:${pct}%"></i></div>
       <div class="jr-lv-foot">
-        <span><b>${lv.into}</b> / ${lv.need} XP</span>
+        <span class="num">${lv.into} / ${lv.need} XP</span>
         <span><b>${unlocked}</b> من ${ACHIEVEMENTS.length} إنجاز</span>
       </div>
     </div>`;
@@ -269,7 +269,9 @@ function journeyWeeklyHtml() {
   let r;
   try { r = weeklyReport(); } catch (e) { return '<div class="empty">مفيش بيانات كفاية لسه</div>'; }
   const diff = r.thisTotal - r.prevTotal;
-  const diffTxt = diff > 0 ? "+" + diff + " نقطة" : diff < 0 ? diff + " نقطة" : "زي الأسبوع اللي فات";
+  const diffTxt = diff === 0
+    ? "زي الأسبوع اللي فات"
+    : `<span class="num">${diff > 0 ? "+" : "−"}${Math.abs(diff)}</span> نقطة`;
   const diffColor = diff > 0 ? "var(--success)" : diff < 0 ? "var(--danger)" : "var(--muted)";
   const dayName = (ds) => (ds ? DAY_NAMES[new Date(ds + "T00:00:00").getDay()] : "—");
   const rows = [

@@ -853,3 +853,25 @@ body{letter-spacing:.1px}
 .jr-week-row b{font-weight:800;color:var(--text)}
 .jr-empty{grid-column:1/-1;font-size:11.5px;color:var(--faint);font-weight:600;padding:10px 2px;text-align:center}
 @media (max-width:360px){.jr-grid{gap:7px}.jr-ach-name{font-size:10px}}
+
+/* ===== عاداتك: صف لكل عادة + هيت ماب ===== */
+.hs-item{background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:9px;overflow:hidden}
+.hs-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;text-align:start}
+.hs-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.hs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hs-title{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-sub{font-size:10.5px;font-weight:600;color:var(--faint)}
+.hs-rate{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--soft)}
+.hs-rate.good{color:var(--success)}
+.hs-rate.mid{color:var(--warn)}
+.hs-rate.low{color:var(--danger)}
+.hs-chev{color:var(--faint);font-size:16px;font-weight:800;transition:transform .2s}
+.hs-row.open .hs-chev{transform:rotate(90deg)}
+.hs-panel{padding:0 12px 12px}
+.hs-hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,9px);gap:2.5px;overflow-x:auto;padding:4px 0 8px;direction:ltr}
+.hs-hm i{width:9px;height:9px;border-radius:2.5px;background:color-mix(in srgb,var(--text) 10%,transparent);display:block}
+.hs-hm i.hs-c3{background:var(--p1)}
+.hs-hm i.hs-off{background:transparent;box-shadow:inset 0 0 0 1px var(--border)}
+.hs-hm i.hs-rest{background:color-mix(in srgb,var(--warn) 45%,transparent)}
+.hs-facts{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;color:var(--faint)}
+.hs-facts b{color:var(--text-soft)}
