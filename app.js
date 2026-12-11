@@ -817,6 +817,7 @@ function renderAll() {
   if (typeof renderHeatmap === "function") renderHeatmap();
   if (typeof renderJourney === "function") renderJourney();
   if (typeof renderHabitStats === "function") renderHabitStats();
+  if (typeof renderInsights === "function") renderInsights();
   if (typeof renderSmart === "function") renderSmart();
   if (typeof widgetSync === "function") widgetSync();
   renderSettings();
