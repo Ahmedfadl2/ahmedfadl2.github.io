@@ -29,34 +29,60 @@ PKG="io.github.ahmedfadl2.habits"
 APK_NAME="al-3adatal-zariya"
 
 # ---- 1) رقم الإصدار: من الوسيط أو bump تلقائي ----
-CUR=$(python3 -c "import json;print(json.load(open('$REPO_DIR/version.json'))['versionName'])")
-CUR_CODE=$(python3 -c "import json;print(json.load(open('$REPO_DIR/version.json'))['versionCode'])")
+# الأساس هو الأعلى بين نسخة الـ APK المنشورة (version.json) ونسخة الويب
+# (APP_VERSION في alarm.js)، عشان النشر ما يرجّعش الرقم لورا لو الويب سبق الـ APK.
+read -r CUR CUR_CODE BASE BASE_CODE <<EOF
+$(python3 - "$REPO_DIR" <<'PY'
+import sys, re, json, pathlib
+root = pathlib.Path(sys.argv[1])
+v = json.loads((root/'version.json').read_text(encoding='utf-8'))
+alarm = (root/'alarm.js').read_text(encoding='utf-8')
+web = re.search(r"APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]", alarm).group(1)
+build = int(re.search(r"APP_BUILD\s*=\s*(\d+)", alarm).group(1))
+def key(x):
+    a = [int(n) for n in x.split('.')]
+    return tuple(a + [0]*(3-len(a)))
+base = max([v['versionName'], web], key=key)
+print(v['versionName'], v['versionCode'], base, max(int(v['versionCode']), build))
+PY
+)
+EOF
 NEW="${1:-}"
 if [ -z "$NEW" ]; then
-  NEW=$(python3 - "$CUR" <<'PY'
+  NEW=$(python3 - "$BASE" <<'PY'
 import sys
 a=sys.argv[1].split('.'); a=[int(x) for x in a]+[0,0,0]
 print(f"{a[0]}.{a[1]}.{a[2]+1}")
 PY
 )
 fi
-NEW_CODE=$((CUR_CODE + 1))
+python3 - "$NEW" "$BASE" <<'PY'
+import sys
+def key(x):
+    a = [int(n) for n in x.split('.')]
+    return tuple(a + [0]*(3-len(a)))
+if key(sys.argv[1]) < key(sys.argv[2]):
+    sys.exit(f"✖ الإصدار {sys.argv[1]} أقدم من الحالي {sys.argv[2]} — النشر اتوقف")
+PY
+NEW_CODE=$((BASE_CODE + 1))
 NOTES_FILE="${2:-}"
-echo "▶ الإصدار: $CUR ($CUR_CODE) → $NEW ($NEW_CODE)"
+echo "▶ الإصدار: APK منشور $CUR ($CUR_CODE) / أساس $BASE ($BASE_CODE) → $NEW ($NEW_CODE)"
 
-# ---- 2) مزامنة الويب + رقم الإصدار في كل مكان ----
-for f in index.html styles.css app.js today.js smart.js widget.js update.js sw.js alarm.js manifest.json download.html; do
-  cp "$REPO_DIR/$f" "$REPO_DIR/native/android/app/src/main/assets/public/$f"
-done
+# ---- 2) رقم الإصدار في كل مكان الأول، وبعدين مزامنة الويب ----
 python3 - "$REPO_DIR" "$NEW" "$NEW_CODE" <<'PY'
 import sys, re, json, pathlib
 root, ver, code = pathlib.Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
 p = root/'alarm.js'; s = p.read_text(encoding='utf-8')
-s = re.sub(r"const APP_VERSION = '[^']*';", f"const APP_VERSION = '{ver}';", s)
+s = re.sub(r"(const APP_VERSION = )(['\"])[^'\"]*\2;", rf"\g<1>\g<2>{ver}\g<2>;", s)
 s = re.sub(r"const APP_BUILD = \d+;", f"const APP_BUILD = {code};", s)
 p.write_text(s, encoding='utf-8')
 p = root/'manifest.json'; s = p.read_text(encoding='utf-8')
 p.write_text(re.sub(r'"version":\s*"[^"]*"', f'"version": "{ver}"', s), encoding='utf-8')
+# كسر كاش المتصفح: كل ?v= في index.html على رقم الإصدار الجديد
+p = root/'index.html'; s = p.read_text(encoding='utf-8')
+s = re.sub(r'\?v=\d+\.\d+\.\d+', f'?v={ver}', s)
+s = s.replace('./vendor/three.min.js"', f'./vendor/three.min.js?v={ver}"')
+p.write_text(s, encoding='utf-8')
 for g in ['native/android/app/build.gradle', 'native/android/build.gradle']:
     p = root/g
     if p.exists():
@@ -68,9 +94,30 @@ p = root/'sw.js'; s = p.read_text(encoding='utf-8')
 m = re.search(r"const CACHE = '([^']*)';", s)
 if m:
     base = re.sub(r'v\d+(-\d+)?$', '', m.group(1))
-    p.write_text(s.replace(m.group(0), f"const CACHE = '{base}v{code}';"), encoding='utf-8')
+    s = s.replace(m.group(0), f"const CACHE = '{base}v{code}';")
+else:
+    # sw.js الحالي بيعتزل أي worker قديم ويمسح الكاش؛ تحديث رقم النسخة
+    # في أوله بيخلي المتصفح يلاحظ الملف الجديد وينفّذ الاعتزال.
+    s = re.sub(r'v\d+\.\d+\.\d+', f'v{ver}', s, count=1)
+p.write_text(s, encoding='utf-8')
 print('  ✓ أرقام الإصدارات اتحدّثت')
 PY
+# كل ملفات الويب اللي index.html والتطبيق بيحتاجوها، مش جزء منها بس.
+# (Firebase بيتحمّل من CDN زي auth-bridge.html، فمش محتاج ملفات vendor محلية.)
+DEST="$REPO_DIR/native/android/app/src/main/assets/public"
+mkdir -p "$DEST"
+for f in index.html styles.css manifest.json sw.js offline.html auth-bridge.html download.html \
+         alarm.js app.js avatar-sprite.js avatar3d.js back-nav.js gender.js habit-stats.js \
+         insights.js journey.js motivation.js pillars-data.js pillars.js rest.js shop.js \
+         smart.js social.js streak.js today.js update.js webview-gate.js weekly.js widget.js \
+         icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png; do
+  cp "$REPO_DIR/$f" "$DEST/$f"
+done
+for d in vendor fonts sounds art; do
+  mkdir -p "$DEST/$d"
+  cp -R "$REPO_DIR/$d/." "$DEST/$d/"
+done
+echo "  ✓ ملفات الويب اتزامنت لنسخة أندرويد"
 
 # ---- 3) بناء وتوقيع ----
 echo "▶ بناء APK…"
@@ -104,13 +151,13 @@ API="https://api.github.com/repos/$GITHUB_REPO"
 AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json")
 REL_ID=$(curl -sS "${AUTH[@]}" "$API/releases/tags/v$NEW" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('id',''))")
 if [ -z "$REL_ID" ]; then
-  BODY=$(python3 - "$NOTES_FILE" <<'PY'
+  BODY=$(python3 - "$NOTES_FILE" "$NEW" <<'PY'
 import sys, json, pathlib
 f = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else ''
 notes = []
 if f and pathlib.Path(f).exists():
     notes = [l.strip('- ').strip() for l in pathlib.Path(f).read_text(encoding='utf-8').splitlines() if l.strip()]
-print(json.dumps({"tag_name": "", "body": "\n".join('• ' + n for n in notes)}))
+print(json.dumps({"tag_name": f"v{sys.argv[2]}", "body": "\n".join('• ' + n for n in notes)}))
 PY
 )
   REL_ID=$(curl -sS "${AUTH[@]}" -X POST "$API/releases" -d "$BODY" | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))")
