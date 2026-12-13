@@ -1,4 +1,4 @@
-/* العادات الذرية v2.9.0
+/* العادات الذرية v2.10.4
    The app is served from its own bundled assets now, so no service worker is needed.
    This file exists only to retire any older worker and its caches on a device that still has one. */
 self.addEventListener("install", () => {
