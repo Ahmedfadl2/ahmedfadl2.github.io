@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07332f">
+<meta name="description" content="العادات الذرية — تطبيق عربي مجاني لبناء عاداتك بخطوة صغيرة كل يوم: تنبيهات، سلسلة ودرع، نقاط وشارات، ومواقيت صلاة. بيشتغل حتى من غير نت.">
+<title>العادات الذرية — ابدأ صغير، وكمّل كل يوم</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="stylesheet" href="./fonts/cairo.css">
+<style>
+:root{
+  --teal:#07332f; --teal2:#0b4a43; --gold:#f2b63c; --gold2:#ffd166;
+  --ink:#eafff8; --muted:#b9d8d2; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Cairo',system-ui,sans-serif;background:linear-gradient(180deg,var(--teal) 0%,#052622 100%);color:var(--ink);line-height:1.8}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+a{color:inherit}
+header{padding:22px 0 6px;display:flex;align-items:center;gap:12px}
+header img{width:48px;height:48px;border-radius:14px}
+.brand{font-weight:800;font-size:22px;line-height:1.3}
+.brand small{display:block;font-weight:600;font-size:13px;color:var(--muted)}
+.hero{text-align:center;padding:38px 0 30px}
+.vchip{display:inline-block;background:rgba(242,182,60,.15);color:var(--gold2);border:1px solid rgba(242,182,60,.45);border-radius:999px;padding:4px 16px;font-weight:700;font-size:14px;margin-bottom:18px}
+h1{font-size:clamp(30px,7vw,52px);font-weight:800;line-height:1.45}
+h1 .gold{color:var(--gold)}
+.sub{color:var(--muted);font-size:clamp(16px,4vw,20px);max-width:620px;margin:14px auto 28px}
+.cta{display:flex;flex-direction:column;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;border-radius:16px;padding:16px 34px;font-size:19px;transition:transform .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-main{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2703;box-shadow:0 10px 28px rgba(242,182,60,.35);width:min(100%,420px);justify-content:center}
+.btn-ghost{border:1.5px solid var(--line);color:var(--ink);background:var(--card);width:min(100%,420px);justify-content:center;font-size:17px;padding:13px 34px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;color:var(--muted);font-size:15px;margin-top:18px}
+.meta b{color:var(--ink)}
+section{padding:34px 0}
+h2{font-size:clamp(23px,5vw,32px);font-weight:800;text-align:center;margin-bottom:8px}
+.lead{text-align:center;color:var(--muted);max-width:600px;margin:0 auto 26px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}.cta{flex-direction:row;justify-content:center}.btn-main,.btn-ghost{width:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card .ico{font-size:32px;line-height:1;margin-bottom:10px}
+.card h3{font-size:19px;font-weight:800;margin-bottom:6px}
+.card p{color:var(--muted);font-size:15.5px}
+.steps{display:grid;grid-template-columns:1fr;gap:14px;counter-reset:step}
+@media(min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+.step i{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--gold);color:#3a2703;font-style:normal;font-weight:800;font-size:18px;margin-bottom:10px}
+.step h3{font-size:18px;font-weight:800;margin-bottom:6px}
+.step p{color:var(--muted);font-size:15.5px}
+.notes{list-style:none;max-width:680px;margin:0 auto;display:grid;gap:10px}
+.notes li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 18px;color:var(--muted);font-size:15.5px;display:flex;gap:12px}
+.notes li i{font-style:normal;color:var(--gold);font-weight:800}
+.install{max-width:680px;margin:0 auto;color:var(--muted);font-size:16px;padding-inline-start:22px;display:grid;gap:8px}
+.install b{color:var(--ink)}
+.faq{max-width:680px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.faq summary{font-weight:800;cursor:pointer;font-size:17px}
+.faq p{color:var(--muted);margin-top:8px;font-size:15.5px}
+.final{text-align:center;background:linear-gradient(180deg,rgba(242,182,60,.14),rgba(242,182,60,.05));border:1px solid rgba(242,182,60,.4);border-radius:24px;padding:36px 22px;margin:10px 0 40px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 0 36px}
+.sha{word-break:break-all;font-size:11px;opacity:.65;margin-top:8px;direction:ltr}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="./icon-192.png" alt="أيقونة تطبيق العادات الذرية">
+    <div class="brand">العادات الذرية<small>عادات صغيرة، فرق كبير</small></div>
+  </header>
+
+  <div class="hero">
+    <div class="vchip" id="vchip">أحدث إصدار</div>
+    <h1>مشكلتك مش الكسل…<br>مشكلتك إنك <span class="gold">بتبدأ كبير</span></h1>
+    <p class="sub">جرّب عادة دقيقتين بس: صفحتين، ضغطتين، كوباية مية. التطبيق هيفكّرك كل يوم، ويكافئك على الاستمرارية، لحد ما العادة الصغيرة تبقى جزء من يومك.</p>
+    <div class="cta">
+      <a class="btn btn-main" id="dlBtn" href="./download.html" rel="noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+        حمّل التطبيق مجاناً
+      </a>
+      <a class="btn btn-ghost" href="./index.html">جرّبه من المتصفح</a>
+    </div>
+    <div class="meta">
+      <span>الإصدار <b id="mVer">—</b></span>
+      <span>الحجم <b id="mSize">—</b></span>
+      <span>نُشر <b id="mDate">—</b></span>
+      <span><b>مجاني</b> وبيشتغل حتى من غير نت</span>
+    </div>
+  </div>
+
+  <section>
+    <h2>ليه العادات الذرية؟</h2>
+    <p class="lead">مش محتاج تغيّر حياتك في يوم، محتاج عادة صغيرة تكررها كل يوم — والتطبيق معمول عشان يخلي التكرار ده سهل وممتع.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">⏰</div><h3>تنبيهات ومنبّه يصحّيك بجد</h3><p>تنبيهات بمواعيدك لكل عادة، ومنبّه بصوت عالي في تطبيق الأندرويد، وتذكير لو اليوم قرب يخلص ولسه ما أنجزتش.</p></div>
+      <div class="card"><div class="ico">🔥</div><h3>سلسلة ودرع — متكسرش مرتين</h3><p>فاتك يوم؟ ده عادي. الدرع بيحمي سلسلتك من يوم وحش، والخطر الحقيقي إنك تفوّت اليوم اللي بعده.</p></div>
+      <div class="card"><div class="ico">🏆</div><h3>نقاط وشارات و٢٧ إنجاز</h3><p>كل يوم تكمله بيكسبك نقاط وبيقرّبك من شارة جديدة، وتبويب «الرحلة» بيوريك مستواك وشريط تقدّمك أول بأول.</p></div>
+      <div class="card"><div class="ico">🕌</div><h3>مواقيت صلاة قدامك</h3><p>مواقيت الصلاة بطريقة الهيئة المصرية العامة للمساحة، وتنبيه أذان الفجر لو حابب، من غير ما تخرج من التطبيق.</p></div>
+      <div class="card"><div class="ico">📴</div><h3>بيشتغل حتى من غير نت</h3><p>عاداتك وبياناتك محفوظة على جهازك، والتطبيق بيفتح ويشتغل أوفلاين. النت محتاجه بس أول مرة تحمّله.</p></div>
+      <div class="card"><div class="ico">🔄</div><h3>تحديثات من جوّه التطبيق</h3><p>أي إصدار جديد بينزّل ويتثبت من جوّه التطبيق نفسه بضغطة واحدة، وزر التحميل هنا دايماً بيجيب أحدث نسخة.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>بيشتغل إزاي؟</h2>
+    <p class="lead">ثلاث خطوات بس وتبدأ النهاردة.</p>
+    <div class="steps">
+      <div class="step"><i>١</i><h3>اختار عادة دقيقتين</h3><p>ابدأ بأصغر نسخة ممكنة من عادتك، لدرجة إنك ما تقدرش تقول لأ.</p></div>
+      <div class="step"><i>٢</i><h3>علّم عليها كل يوم</h3><p>التنبيه هيفكّرك، وانت علّم على الإنجاز واكسب نقاطك وحافظ على سلسلتك.</p></div>
+      <div class="step"><i>٣</i><h3>كبّرها بالتدريج</h3><p>لما العادة تثبت، زوّدها حبة حبة. الاستمرارية بتكسب الحماس دايماً.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>جديد في أحدث إصدار <span id="notesCount"></span></h2>
+    <p class="lead">الصفحة دي بتقرا أحدث إصدار تلقائياً، فاللي شايفه هنا هو آخر نسخة نزلت فعلاً.</p>
+    <ul class="notes" id="notes"><li><i>•</i><span>بنحمّل تفاصيل أحدث إصدار…</span></li></ul>
+  </section>
+
+  <section>
+    <h2>خطوات التثبيت</h2>
+    <ol class="install">
+      <li><b>اضغط «حمّل التطبيق مجاناً»</b> واستنى التحميل يخلص.</li>
+      <li>افتح الملف من شريط التحميلات. لو ظهر تحذير، اختار <b>«تثبيت على أي حال»</b> أو <b>«السماح من هذا المصدر»</b> من إعدادات المتصفح.</li>
+      <li>أول ما تفتح التطبيق، فعّل <b>الإشعارات</b> من الإعدادات عشان التنبيهات تشتغل صح.</li>
+      <li>بعد كده أي تحديث جديد هيوصلك <b>من جوّه التطبيق نفسه</b>، من غير ما ترجع هنا.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>أسئلة سريعة</h2>
+    <div class="faq">
+      <details><summary>التطبيق مجاني فعلاً؟</summary><p>أيوه، مجاني بالكامل. حمّله من الزر اللي فوق وابدأ على طول.</p></details>
+      <details><summary>بيشتغل على أنهي موبايلات؟</summary><p>نسخة التحميل دي للأندرويد. ولو معاك آيفون أو عايز تجرّب بسرعة، افتح «جرّبه من المتصفح» وهيشتغل معاك من غير تثبيت.</p></details>
+      <details><summary>لازم نت عشان يشتغل؟</summary><p>لا. بعد ما تحمّله مرة واحدة، بيشتغل أوفلاين وبياناتك محفوظة على جهازك.</p></details>
+      <details><summary>إزاي أضمن إني بحمّل أحدث نسخة؟</summary><p>زر التحميل في الصفحة دي مربوط بأحدث إصدار بينزل على الموقع تلقائياً، فكل مرة تدوس هتاخد آخر نسخة.</p></details>
+    </div>
+  </section>
+
+  <div class="final">
+    <h2>ابدأ صغير النهاردة</h2>
+    <p class="lead">دقيقتين بس النهاردة، وبكرة زيهم. ده كل اللي محتاجه.</p>
+    <div class="cta">
+      <a class="btn btn-main" id="dlBtn2" href="./download.html" rel="noopener">حمّل التطبيق مجاناً</a>
+    </div>
+  </div>
+
+  <footer>
+    <p>العادات الذرية © 2026 — عادات صغيرة، فرق كبير</p>
+    <div class="sha" id="sha"></div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const fmtDate = iso => {
+    try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); }
+    catch (e) { return '—'; }
+  };
+  const fmtSize = b => b ? (Math.round(b / 1024 / 102.4) / 10) + ' ميجا' : '—';
+  fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(v => {
+      const name = v.versionName || '';
+      $('vchip').textContent = 'أحدث إصدار v' + name;
+      $('mVer').textContent = name + (v.versionCode ? ' (' + v.versionCode + ')' : '');
+      $('mSize').textContent = fmtSize(v.size);
+      $('mDate').textContent = v.publishedAt ? fmtDate(v.publishedAt) : '—';
+      if (v.apkUrl) {
+        [$('dlBtn'), $('dlBtn2')].forEach(btn => { btn.href = v.apkUrl; btn.setAttribute('download', ''); });
+      }
+      const notes = v.notes || [];
+      $('notesCount').textContent = notes.length ? '(' + notes.length + ')' : '';
+      $('notes').innerHTML = notes.length
+        ? notes.map((n, i) => '<li><i>' + (i + 1) + '</i><span></span></li>').join('')
+        : '<li><i>•</i><span>حمّل أحدث نسخة من الزر اللي فوق.</span></li>';
+      if (notes.length) {
+        const spans = $('notes').querySelectorAll('span');
+        notes.forEach((n, i) => { spans[i].textContent = n; });
+      }
+      if (v.sha256) $('sha').textContent = 'SHA-256: ' + v.sha256;
+    })
+    .catch(() => {
+      $('vchip').textContent = 'حمّل أحدث نسخة من الزر اللي تحت';
+      $('notes').innerHTML = '<li><i>•</i><span>تعذر تحميل تفاصيل الإصدار دلوقتي، بس زر التحميل هيودّيك لصفحة أحدث نسخة.</span></li>';
+    });
+})();
+</script>
+</body>
+</html>
