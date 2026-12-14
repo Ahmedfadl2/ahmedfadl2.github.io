@@ -100,7 +100,7 @@
     </ol>
     <div class="tip">
       <span>💡</span>
-      <span>التطبيق بيقرا آخر إصدار من ملف <code>version.json</code>، فالصفحة دي وزر التحميل دايمًا بيشاوروا على أحدث نسخة من غير أي تعديل يدوي.</span>
+      <span>الصفحة دي بتقرا آخر إصدار نزل على الموقع تلقائياً، فزر التحميل دايمًا بيشاور على أحدث نسخة من غير أي تعديل يدوي.</span>
     </div>
   </section>
 
@@ -118,8 +118,51 @@
     catch (e) { return ''; }
   };
   const fmtSize = b => b ? (Math.round(b / 1024 / 102.4) / 10) + ' ميجا' : '—';
-  fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(r => r.json())
+  // أحدث نسخة من مصدرين: version.json (فيه التفاصيل الكاملة) وآخر ريليز على
+  // GitHub مباشرة. لو الريليز أحدث، الصفحة تعرضه وتحمّله على طول من غير ما
+  // حد يعدّل version.json بإيده؛ ولو GitHub مش متاح، نرجع لـ version.json.
+  const RELEASE_API = 'https://api.github.com/repos/Ahmedfadl2/ahmedfadl2.github.io/releases/latest';
+  const cmpVer = (a, b) => {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+    }
+    return 0;
+  };
+  const fromRelease = r => {
+    if (!r || !r.tag_name || !Array.isArray(r.assets)) return null;
+    const apk = r.assets.find(a => /\.apk$/i.test(a.name || ''));
+    if (!apk || !apk.browser_download_url) return null;
+    const notes = String(r.body || '').split('\n')
+      .map(s => s.replace(/^\s*[-*•]\s*/, '').replace(/^\s*#+\s*/, '').trim())
+      .filter(s => s && s.indexOf('تفاصيل التحديث موجودة في ملف') === -1);
+    return {
+      versionName: String(r.tag_name).replace(/^v/i, ''),
+      versionCode: null,
+      apkUrl: apk.browser_download_url,
+      publishedAt: r.published_at || null,
+      size: apk.size || null,
+      sha256: apk.digest ? String(apk.digest).replace(/^sha256:/i, '') : null,
+      notes: notes
+    };
+  };
+  const loadLatest = () => {
+    const manifest = fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(() => null);
+    const release = fetch(RELEASE_API, { headers: { 'Accept': 'application/vnd.github+json' } })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(fromRelease)
+      .catch(() => null);
+    return Promise.all([manifest, release]).then(([man, rel]) => {
+      if (rel && (!man || cmpVer(rel.versionName, man.versionName) > 0)) return rel;
+      if (man) return man;
+      if (rel) return rel;
+      throw new Error('no version source');
+    });
+  };
+  loadLatest()
     .then(v => {
       const name = v.versionName || '';
       $('vchip').textContent = 'الإصدار ' + name;
@@ -132,10 +175,14 @@
       if (!v.apkUrl) { btn.textContent = 'الرابط مش جاهز، جرّب بعد شوية'; }
       const notes = v.notes || [];
       $('notesCount').textContent = notes.length ? '(' + notes.length + ')' : '';
-      $('notes').innerHTML = notes.map((n, i) => '<li><i>' + (i + 1) + '</i><span>' + n + '</span></li>').join('');
+      $('notes').innerHTML = notes.map((n, i) => '<li><i>' + (i + 1) + '</i><span></span></li>').join('');
+      const spans = $('notes').querySelectorAll('span');
+      notes.forEach((n, i) => { spans[i].textContent = n; });
       if (v.sha256) $('sha').textContent = 'SHA-256: ' + v.sha256;
     })
-    .catch(() => { $('vchip').textContent = 'تعذر تحميل بيانات الإصدار'; });
+    .catch(() => {
+      $('vchip').textContent = 'تعذر تحميل بيانات الإصدار';
+    });
 })();
 </script>
 </body>
