@@ -19,6 +19,7 @@ var __async = (__this, __arguments, generator) => {
   });
 };
 const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/Ahmedfadl2/ahmedfadl2.github.io/main/version.json";
+const UPDATE_RELEASE_API_URL = "https://api.github.com/repos/Ahmedfadl2/ahmedfadl2.github.io/releases/latest";
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1e3;
 const UPDATE_SW_EVERY_MS = 30 * 60 * 1e3;
 const UPDATE_SNOOZE_MS = 24 * 60 * 60 * 1e3;
@@ -71,7 +72,7 @@ function updateInstalledInfo() {
     }
   });
 }
-function updateFetchManifest() {
+function updateFetchJson(url) {
   return __async(this, null, function* () {
     let ctl = null;
     let timer = null;
@@ -84,16 +85,64 @@ function updateFetchManifest() {
       ctl = null;
     }
     try {
-      const res = yield fetch(UPDATE_MANIFEST_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : void 0 });
+      const res = yield fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : void 0 });
       if (!res || !res.ok) return null;
-      const data = yield res.json();
-      if (!data || typeof data.versionCode !== "number") return null;
-      return data;
+      return yield res.json();
     } catch (e) {
       return null;
     } finally {
       if (timer) clearTimeout(timer);
     }
+  });
+}
+function updateFetchManifest() {
+  return __async(this, null, function* () {
+    const data = yield updateFetchJson(UPDATE_MANIFEST_URL + "?t=" + Date.now());
+    if (!data || typeof data.versionCode !== "number") return null;
+    return data;
+  });
+}
+function updateParseSemver(v) {
+  const m = String(v || "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function updateSemverNewer(a, b) {
+  const pa = updateParseSemver(a);
+  const pb = updateParseSemver(b);
+  if (!pa || !pb) return false;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] > pb[i];
+  }
+  return false;
+}
+function updateManifestFromRelease(rel, installed) {
+  if (!rel || !installed || !installed.version) return null;
+  const tag = String(rel.tag_name || "").trim();
+  const versionName = tag.replace(/^v/i, "");
+  if (!updateSemverNewer(versionName, installed.version)) return null;
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const apk = assets.find((a) => a && /\.apk$/i.test(String(a.name || "")) && a.browser_download_url);
+  if (!apk) return null;
+  const notes = String(rel.body || "").split(/\r?\n/).map((line) => line.replace(/^\s*(?:[-*+]|#+)\s*/, "").trim()).filter(Boolean).slice(0, 5);
+  return {
+    versionName,
+    versionCode: (Number(installed.build) || 0) + 1,
+    apkUrl: apk.browser_download_url,
+    notes
+  };
+}
+function updateFetchReleaseManifest(installed) {
+  return __async(this, null, function* () {
+    if (!installed || !installed.version) return null;
+    const rel = yield updateFetchJson(UPDATE_RELEASE_API_URL);
+    return updateManifestFromRelease(rel, installed);
+  });
+}
+function updateFetchLatest(installed) {
+  return __async(this, null, function* () {
+    const fromRelease = yield updateFetchReleaseManifest(installed);
+    if (fromRelease) return fromRelease;
+    return updateFetchManifest();
   });
 }
 function updateHasNewer() {
@@ -115,8 +164,8 @@ function showUpdateBanner(mode) {
   if (!title || !sub || !notes || !btn) return;
   if (mode === "apk") {
     const v = updateLatest && updateLatest.versionName || "";
-    title.textContent = "فيه تحديث جديد";
-    sub.textContent = v ? "النسخة " + v + " نزلت" : "نسخة جديدة نزلت";
+    title.textContent = "\u0641\u064A\u0647 \u062A\u062D\u062F\u064A\u062B \u062C\u062F\u064A\u062F";
+    sub.textContent = v ? "\u0627\u0644\u0646\u0633\u062E\u0629 " + v + " \u0646\u0632\u0644\u062A" : "\u0646\u0633\u062E\u0629 \u062C\u062F\u064A\u062F\u0629 \u0646\u0632\u0644\u062A";
     notes.innerHTML = "";
     (updateLatest && updateLatest.notes || []).slice(0, 5).forEach((n) => {
       const li = document.createElement("li");
@@ -124,13 +173,13 @@ function showUpdateBanner(mode) {
       notes.appendChild(li);
     });
     notes.hidden = !notes.children.length;
-    btn.textContent = "تحديث الآن";
+    btn.textContent = "\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0622\u0646";
   } else {
-    title.textContent = "فيه تحديث جاهز";
-    sub.textContent = "اضغط تحديث عشان تفتح آخر نسخة";
+    title.textContent = "\u0641\u064A\u0647 \u062A\u062D\u062F\u064A\u062B \u062C\u0627\u0647\u0632";
+    sub.textContent = "\u0627\u0636\u063A\u0637 \u062A\u062D\u062F\u064A\u062B \u0639\u0634\u0627\u0646 \u062A\u0641\u062A\u062D \u0622\u062E\u0631 \u0646\u0633\u062E\u0629";
     notes.innerHTML = "";
     notes.hidden = true;
-    btn.textContent = "تحديث";
+    btn.textContent = "\u062A\u062D\u062F\u064A\u062B";
   }
   b.dataset.mode = mode;
   b.hidden = false;
@@ -207,20 +256,20 @@ function installUpdateInApp(url) {
 }
 const GUIDE_STEPS = {
   inapp: [
-    "التنزيل شغال دلوقتي جوّه التطبيق، استنى ثانية.",
-    "لما يخلص، أندرويد هيفتح مربع التثبيت على طول.",
-    "اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي."
+    "\u0627\u0644\u062A\u0646\u0632\u064A\u0644 \u0634\u063A\u0627\u0644 \u062F\u0644\u0648\u0642\u062A\u064A \u062C\u0648\u0651\u0647 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u060C \u0627\u0633\u062A\u0646\u0649 \u062B\u0627\u0646\u064A\u0629.",
+    "\u0644\u0645\u0627 \u064A\u062E\u0644\u0635\u060C \u0623\u0646\u062F\u0631\u0648\u064A\u062F \u0647\u064A\u0641\u062A\u062D \u0645\u0631\u0628\u0639 \u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0639\u0644\u0649 \u0637\u0648\u0644.",
+    "\u0627\u0636\u063A\u0637 \xAB\u062A\u062B\u0628\u064A\u062A\xBB. \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u0628\u062A\u062A\u062B\u0628\u062A \u0641\u0648\u0642 \u0627\u0644\u0642\u062F\u064A\u0645\u0629 \u0648\u0643\u0644 \u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u0628\u062A\u0641\u0636\u0644 \u0632\u064A \u0645\u0627 \u0647\u064A."
   ],
   permission: [
-    "أندرويد مش سامح للتطبيق إنه يثبّت نسخة جديدة لوحده.",
-    "اضغط الزر تحت واسمح «التثبيت من هذا المصدر».",
-    "ارجع للتطبيق واضغط «تحديث الآن» تاني، وهيكمّل لوحده."
+    "\u0623\u0646\u062F\u0631\u0648\u064A\u062F \u0645\u0634 \u0633\u0627\u0645\u062D \u0644\u0644\u062A\u0637\u0628\u064A\u0642 \u0625\u0646\u0647 \u064A\u062B\u0628\u0651\u062A \u0646\u0633\u062E\u0629 \u062C\u062F\u064A\u062F\u0629 \u0644\u0648\u062D\u062F\u0647.",
+    "\u0627\u0636\u063A\u0637 \u0627\u0644\u0632\u0631 \u062A\u062D\u062A \u0648\u0627\u0633\u0645\u062D \xAB\u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u0645\u0635\u062F\u0631\xBB.",
+    "\u0627\u0631\u062C\u0639 \u0644\u0644\u062A\u0637\u0628\u064A\u0642 \u0648\u0627\u0636\u063A\u0637 \xAB\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0622\u0646\xBB \u062A\u0627\u0646\u064A\u060C \u0648\u0647\u064A\u0643\u0645\u0651\u0644 \u0644\u0648\u062D\u062F\u0647."
   ],
   browser: [
-    "نزّل ملف التطبيق (APK) من الصفحة اللي هتفتح.",
-    "لما يخلص التنزيل، افتح الإشعار اللي فوق أو الملف من مجلد التنزيلات.",
-    "لو ظهرت رسالة «التثبيت من مصادر غير معروفة»، اسمح للمتصفح إنه يثبّت.",
-    "اضغط «تثبيت». النسخة الجديدة بتتثبت فوق القديمة وكل بياناتك بتفضل زي ما هي."
+    "\u0646\u0632\u0651\u0644 \u0645\u0644\u0641 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 (APK) \u0645\u0646 \u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u0644\u064A \u0647\u062A\u0641\u062A\u062D.",
+    "\u0644\u0645\u0627 \u064A\u062E\u0644\u0635 \u0627\u0644\u062A\u0646\u0632\u064A\u0644\u060C \u0627\u0641\u062A\u062D \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0644\u064A \u0641\u0648\u0642 \u0623\u0648 \u0627\u0644\u0645\u0644\u0641 \u0645\u0646 \u0645\u062C\u0644\u062F \u0627\u0644\u062A\u0646\u0632\u064A\u0644\u0627\u062A.",
+    "\u0644\u0648 \u0638\u0647\u0631\u062A \u0631\u0633\u0627\u0644\u0629 \xAB\u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0645\u0646 \u0645\u0635\u0627\u062F\u0631 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629\xBB\u060C \u0627\u0633\u0645\u062D \u0644\u0644\u0645\u062A\u0635\u0641\u062D \u0625\u0646\u0647 \u064A\u062B\u0628\u0651\u062A.",
+    "\u0627\u0636\u063A\u0637 \xAB\u062A\u062B\u0628\u064A\u062A\xBB. \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u0628\u062A\u062A\u062B\u0628\u062A \u0641\u0648\u0642 \u0627\u0644\u0642\u062F\u064A\u0645\u0629 \u0648\u0643\u0644 \u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u0628\u062A\u0641\u0636\u0644 \u0632\u064A \u0645\u0627 \u0647\u064A."
   ]
 };
 function showInstallGuide(opened, mode) {
@@ -231,13 +280,13 @@ function showInstallGuide(opened, mode) {
   const allow = updateEl("allowInstallBtn");
   const again = updateEl("updateOpenAgainBtn");
   if (lead) {
-    lead.textContent = kind === "inapp" ? "بننزّل النسخة الجديدة جوّه التطبيق، ومش محتاج تفتح المتصفح." : kind === "permission" ? "محتاجين إذن مرة واحدة بس عشان نثبّت التحديث من جوّه التطبيق." : "لو التنزيل الجوّاني مش متاح، هنكمّل من المتصفح.";
+    lead.textContent = kind === "inapp" ? "\u0628\u0646\u0646\u0632\u0651\u0644 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u062C\u0648\u0651\u0647 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u060C \u0648\u0645\u0634 \u0645\u062D\u062A\u0627\u062C \u062A\u0641\u062A\u062D \u0627\u0644\u0645\u062A\u0635\u0641\u062D." : kind === "permission" ? "\u0645\u062D\u062A\u0627\u062C\u064A\u0646 \u0625\u0630\u0646 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629 \u0628\u0633 \u0639\u0634\u0627\u0646 \u0646\u062B\u0628\u0651\u062A \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0645\u0646 \u062C\u0648\u0651\u0647 \u0627\u0644\u062A\u0637\u0628\u064A\u0642." : "\u0644\u0648 \u0627\u0644\u062A\u0646\u0632\u064A\u0644 \u0627\u0644\u062C\u0648\u0651\u0627\u0646\u064A \u0645\u0634 \u0645\u062A\u0627\u062D\u060C \u0647\u0646\u0643\u0645\u0651\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D.";
   }
   if (steps) steps.innerHTML = (GUIDE_STEPS[kind] || GUIDE_STEPS.browser).map((t) => "<li>" + escHtml(t) + "</li>").join("");
   if (allow) allow.classList.toggle("hidden", kind !== "permission");
   if (again) again.classList.toggle("hidden", kind === "inapp");
   if (m && typeof openModal === "function") openModal("updateGuideModal");
-  if (!opened && kind === "browser") updateToast("مقدرتش أفتح المتصفح، جرّب تاني", "error");
+  if (!opened && kind === "browser") updateToast("\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0641\u062A\u062D \u0627\u0644\u0645\u062A\u0635\u0641\u062D\u060C \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A", "error");
 }
 function escHtml(t) {
   return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -252,14 +301,14 @@ function updateBannerAction() {
     }
     const url = updateLatest && updateLatest.apkUrl || "";
     if (!url) {
-      updateToast("رابط التحديث مش متاح دلوقتي، جرّب بعد شوية", "error");
+      updateToast("\u0631\u0627\u0628\u0637 \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0645\u0634 \u0645\u062A\u0627\u062D \u062F\u0644\u0648\u0642\u062A\u064A\u060C \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629", "error");
       return;
     }
     if (updateBusy) return;
     updateBusy = true;
     try {
       if (updateIsNative()) {
-        updateToast("بننزّل التحديث…", "info");
+        updateToast("\u0628\u0646\u0646\u0632\u0651\u0644 \u0627\u0644\u062A\u062D\u062F\u064A\u062B\u2026", "info");
         const res = yield installUpdateInApp(url);
         if (res.ok) {
           updateBusy = false;
@@ -288,8 +337,9 @@ function checkForUpdate(force) {
     if (cached) updateLatest = cached;
     const last = Number(localStorage.getItem(UPDATE_KEY_CHECKED) || 0);
     const due = !!force || Date.now() - last > UPDATE_CHECK_EVERY_MS;
+    if (!updateInstalled) updateInstalled = yield updateInstalledInfo();
     if (due) {
-      const fresh = yield updateFetchManifest();
+      const fresh = yield updateFetchLatest(updateInstalled);
       if (fresh) {
         updateLatest = fresh;
         updateWriteCache(UPDATE_KEY_MANIFEST, fresh);
@@ -299,26 +349,25 @@ function checkForUpdate(force) {
         }
       }
     }
-    if (!updateInstalled) updateInstalled = yield updateInstalledInfo();
     renderUpdateState();
   });
 }
 function checkForUpdateManual() {
   return __async(this, null, function* () {
     const st = updateEl("aboutUpdateState");
-    if (st) st.textContent = "بيدوّر...";
+    if (st) st.textContent = "\u0628\u064A\u062F\u0648\u0651\u0631...";
     yield checkForUpdate(true);
     if (!updateInstalled) {
       if (st) st.textContent = "";
-      updateToast("مش قادر أقرا نسخة التطبيق، جرّب تفتح التطبيق من جديد", "error");
+      updateToast("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0642\u0631\u0627 \u0646\u0633\u062E\u0629 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u060C \u062C\u0631\u0651\u0628 \u062A\u0641\u062A\u062D \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0645\u0646 \u062C\u062F\u064A\u062F", "error");
       return;
     }
     if (updateHasNewer()) {
-      if (st) st.textContent = "فيه نسخة " + (updateLatest && updateLatest.versionName || "جديدة");
-      updateToast("فيه تحديث جديد ✓", "info");
+      if (st) st.textContent = "\u0641\u064A\u0647 \u0646\u0633\u062E\u0629 " + (updateLatest && updateLatest.versionName || "\u062C\u062F\u064A\u062F\u0629");
+      updateToast("\u0641\u064A\u0647 \u062A\u062D\u062F\u064A\u062B \u062C\u062F\u064A\u062F \u2713", "info");
     } else {
-      if (st) st.textContent = "إنت على آخر نسخة";
-      updateToast("إنت على آخر نسخة ✓", "success");
+      if (st) st.textContent = "\u0625\u0646\u062A \u0639\u0644\u0649 \u0622\u062E\u0631 \u0646\u0633\u062E\u0629";
+      updateToast("\u0625\u0646\u062A \u0639\u0644\u0649 \u0622\u062E\u0631 \u0646\u0633\u062E\u0629 \u2713", "success");
     }
   });
 }
@@ -348,7 +397,6 @@ function applySwUpdate() {
   }
 }
 function initServiceWorkerUpdates() {
-  // v2.9.0: the app runs from its own bundled assets, so no service worker is needed
   if (updateIsNative()) return;
   if (!("serviceWorker" in navigator)) return;
   swHadController = !!navigator.serviceWorker.controller;
@@ -411,25 +459,25 @@ function bindUpdateUi() {
     hideUpdateBanner();
   });
   const again = updateEl("updateOpenAgainBtn");
-  if (again) again.addEventListener("click", () => __async(this, null, function* () {
+  if (again) again.addEventListener("click", () => __async(null, null, function* () {
     const url = updateLatest && updateLatest.apkUrl || "";
     if (!url) {
-      updateToast("رابط التحديث مش متاح دلوقتي", "error");
+      updateToast("\u0631\u0627\u0628\u0637 \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0645\u0634 \u0645\u062A\u0627\u062D \u062F\u0644\u0648\u0642\u062A\u064A", "error");
       return;
     }
     yield openUpdateUrl(url);
   }));
   const allow = updateEl("allowInstallBtn");
-  if (allow) allow.addEventListener("click", () => __async(this, null, function* () {
+  if (allow) allow.addEventListener("click", () => __async(null, null, function* () {
     const P = updateInstaller();
     if (!P || !P.openSettings) {
-      updateToast("افتح إعدادات التطبيق واسمح بالتثبيت", "error");
+      updateToast("\u0627\u0641\u062A\u062D \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0648\u0627\u0633\u0645\u062D \u0628\u0627\u0644\u062A\u062B\u0628\u064A\u062A", "error");
       return;
     }
     try {
       yield P.openSettings();
     } catch (e) {
-      updateToast("مقدرتش أفتح الإعدادات", "error");
+      updateToast("\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0641\u062A\u062D \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", "error");
     }
   }));
   const manual = updateEl("checkUpdateBtn");
