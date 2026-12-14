@@ -2,7 +2,8 @@
    التحديثات: تنبيه بنسخة جديدة + تحديث التطبيق من جوّه التطبيق
    + تحديث الـ Service Worker لما تبقى فيه نسخة جديدة مستنية
    ========================================================== */
-const UPDATE_MANIFEST_URL = './version.json';
+const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/Ahmedfadl2/ahmedfadl2.github.io/main/version.json';
+const UPDATE_RELEASE_API_URL = 'https://api.github.com/repos/Ahmedfadl2/ahmedfadl2.github.io/releases/latest';
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;   // فحص النسخة كل ٦ ساعات
 const UPDATE_SW_EVERY_MS = 30 * 60 * 1000;          // فحص الـ Service Worker كل نص ساعة
 const UPDATE_SNOOZE_MS = 24 * 60 * 60 * 1000;       // «لاحقًا» تهدّي التنبيه يوم
@@ -42,22 +43,76 @@ async function updateInstalledInfo() {
   } catch (e) { return null; }
 }
 
-/* تحميل مانيفست النسخة. لو النت قطع، بترجع null وبنسكت */
-async function updateFetchManifest() {
+/* تحميل JSON بمهلة. لو النت قطع أو السيرفر رفض، بترجع null وبنسكت */
+async function updateFetchJson(url) {
   let ctl = null;
   let timer = null;
   try { if (typeof AbortController === 'function') { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), 8000); } } catch (e) { ctl = null; }
   try {
-    const res = await fetch(UPDATE_MANIFEST_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    const res = await fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     if (!res || !res.ok) return null;
-    const data = await res.json();
-    if (!data || typeof data.versionCode !== 'number') return null;
-    return data;
+    return await res.json();
   } catch (e) {
     return null;
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/* تحميل مانيفست النسخة من version.json */
+async function updateFetchManifest() {
+  const data = await updateFetchJson(UPDATE_MANIFEST_URL + '?t=' + Date.now());
+  if (!data || typeof data.versionCode !== 'number') return null;
+  return data;
+}
+
+function updateParseSemver(v) {
+  const m = String(v || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function updateSemverNewer(a, b) {
+  const pa = updateParseSemver(a);
+  const pb = updateParseSemver(b);
+  if (!pa || !pb) return false;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] > pb[i];
+  }
+  return false;
+}
+
+/* آخر ريليز على GitHub مباشرة: لو أحدث من المثبتة، بنبني مانيفست منه
+   حتى لو version.json لسه ما اتحدّثش. غير كده null ونرجع للمانيفست. */
+function updateManifestFromRelease(rel, installed) {
+  if (!rel || !installed || !installed.version) return null;
+  const tag = String(rel.tag_name || '').trim();
+  const versionName = tag.replace(/^v/i, '');
+  if (!updateSemverNewer(versionName, installed.version)) return null;
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const apk = assets.find(a => a && /\.apk$/i.test(String(a.name || '')) && a.browser_download_url);
+  if (!apk) return null;
+  const notes = String(rel.body || '')
+    .split(/\r?\n/)
+    .map(line => line.replace(/^\s*(?:[-*+]|#+)\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  return {
+    versionName: versionName,
+    versionCode: (Number(installed.build) || 0) + 1,
+    apkUrl: apk.browser_download_url,
+    notes: notes
+  };
+}
+async function updateFetchReleaseManifest(installed) {
+  if (!installed || !installed.version) return null;
+  const rel = await updateFetchJson(UPDATE_RELEASE_API_URL);
+  return updateManifestFromRelease(rel, installed);
+}
+
+/* أحدث نسخة: الريليز المباشر الأول، وversion.json هو الرجوع الآمن */
+async function updateFetchLatest(installed) {
+  const fromRelease = await updateFetchReleaseManifest(installed);
+  if (fromRelease) return fromRelease;
+  return updateFetchManifest();
 }
 
 /* هل فيه نسخة أحدث من المثبتة؟ */
@@ -228,8 +283,9 @@ async function checkForUpdate(force) {
   if (cached) updateLatest = cached;
   const last = Number(localStorage.getItem(UPDATE_KEY_CHECKED) || 0);
   const due = !!force || (Date.now() - last) > UPDATE_CHECK_EVERY_MS;
+  if (!updateInstalled) updateInstalled = await updateInstalledInfo();
   if (due) {
-    const fresh = await updateFetchManifest();
+    const fresh = await updateFetchLatest(updateInstalled);
     if (fresh) {
       updateLatest = fresh;
       updateWriteCache(UPDATE_KEY_MANIFEST, fresh);
@@ -237,7 +293,6 @@ async function checkForUpdate(force) {
     }
     // فشل التحميل (نت مقطوع) أو ملف مش موجود: بنكمل بالمانيفست المحفوظ وبنسكت
   }
-  if (!updateInstalled) updateInstalled = await updateInstalledInfo();
   renderUpdateState();
 }
 
@@ -277,6 +332,8 @@ function applySwUpdate() {
 }
 
 function initServiceWorkerUpdates() {
+  // التطبيق بيشتغل من ملفاته المدمجة، فمش محتاج Service Worker
+  if (updateIsNative()) return;
   if (!('serviceWorker' in navigator)) return;
   swHadController = !!navigator.serviceWorker.controller;
   try {
